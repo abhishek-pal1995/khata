@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khata — Voice Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #ECE7D8;
+    --paper-dark: #DFD8C4;
+    --ink: #1D2B3A;
+    --ink-soft: #4A5568;
+    --red: #A93B2E;
+    --green: #2E6E4E;
+    --line: rgba(29,43,58,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: #14181f;
+    min-height:100vh;
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding: 18px 12px 60px;
+  }
+  .sheet{
+    width:100%;
+    max-width:420px;
+    background:
+      linear-gradient(var(--paper), var(--paper));
+    background-color: var(--paper);
+    border-radius: 4px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    position:relative;
+    overflow:hidden;
+  }
+  /* torn perforated top edge */
+  .tear{
+    height:14px;
+    width:100%;
+    background:
+      radial-gradient(circle at 8px 0, transparent 7px, var(--paper) 7.5px) repeat-x;
+    background-size: 16px 14px;
+    background-color:#14181f;
+  }
+  header{
+    padding: 18px 22px 10px;
+    text-align:center;
+    border-bottom: 1px dashed var(--line);
+  }
+  .brand{
+    font-family:'Special Elite', monospace;
+    font-size: 26px;
+    letter-spacing: 1px;
+    color: var(--ink);
+  }
+  .brand span{ color: var(--red); }
+  .sub{
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-top:4px;
+  }
+  .balance-block{
+    text-align:center;
+    padding: 22px 22px 18px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .balance-label{
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .balance-amt{
+    font-family:'Special Elite', monospace;
+    font-size:44px;
+    margin-top:4px;
+    line-height:1;
+  }
+  .balance-sub{
+    display:flex;
+    justify-content:center;
+    gap:22px;
+    margin-top:12px;
+    font-size:12px;
+  }
+  .balance-sub .in{ color:var(--green); }
+  .balance-sub .out{ color:var(--red); }
+
+  .mic-zone{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 26px 22px 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .mic-btn{
+    width:84px;height:84px;border-radius:50%;
+    border:2px solid var(--ink);
+    background: var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    position:relative;
+    transition: transform .15s ease, background .2s ease;
+  }
+  .mic-btn:active{ transform: scale(0.95); }
+  .mic-btn.listening{
+    background: var(--ink);
+  }
+  .mic-btn.listening svg path, .mic-btn.listening svg rect{
+    stroke: var(--paper);
+    fill: var(--paper);
+  }
+  .mic-btn svg{ width:32px;height:32px; }
+  .pulse{
+    position:absolute;
+    inset:-8px;
+    border-radius:50%;
+    border:2px solid var(--red);
+    opacity:0;
+  }
+  .mic-btn.listening .pulse{
+    animation: pulse 1.4s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{ opacity:0.7; transform:scale(1); }
+    100%{ opacity:0; transform:scale(1.4); }
+  }
+  .mic-hint{
+    margin-top:12px;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+    min-height:32px;
+    line-height:1.5;
+  }
+  .mic-hint.err{ color:var(--red); }
+
+  .manual{
+    padding: 16px 22px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .manual-row{
+    display:flex;
+    gap:8px;
+  }
+  .manual input[type=text]{
+    flex:1;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:3px;
+    color:var(--ink);
+  }
+  .manual button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    padding:9px 14px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:3px;
+    cursor:pointer;
+  }
+  .manual-toggle{
+    display:flex;
+    gap:6px;
+    margin-top:8px;
+  }
+  .type-pill{
+    flex:1;
+    text-align:center;
+    padding:6px 0;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    border:1px solid var(--line);
+    border-radius:3px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    background:transparent;
+  }
+  .type-pill.active-out{ background:var(--red); color:#fff; border-color:var(--red); }
+  .type-pill.active-in{ background:var(--green); color:#fff; border-color:var(--green); }
+
+  .ledger{
+    padding: 6px 22px 24px;
+    max-height: 360px;
+    overflow-y:auto;
+  }
+  .ledger-title{
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin: 14px 0 8px;
+  }
+  .entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    padding:9px 0;
+    border-bottom: 1px dotted var(--line);
+    font-size:13px;
+    gap:8px;
+  }
+  .entry .left{ flex:1; min-width:0; }
+  .entry .cat{ color:var(--ink); font-weight:600; }
+  .entry .time{ color:var(--ink-soft); font-size:11px; margin-top:2px; }
+  .entry .amt{ font-weight:700; white-space:nowrap; }
+  .entry .amt.out{ color:var(--red); }
+  .entry .amt.in{ color:var(--green); }
+  .entry .del{
+    background:none;border:none;color:var(--ink-soft);
+    cursor:pointer;font-size:14px;padding:0 0 0 6px;
+  }
+  .empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:12px;
+    padding: 20px 0;
+    font-style:italic;
+  }
+  footer{
+    padding: 12px 22px 20px;
+    text-align:center;
+    font-size:10px;
+    color:var(--ink-soft);
+    letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="tear"></div>
+  <header>
+    <div class="brand">KH<span>A</span>TA</div>
+    <div class="sub">Voice Ledger · बोलो और लिखो</div>
+  </header>
+
+  <div class="balance-block">
+    <div class="balance-label">Balance</div>
+    <div class="balance-amt" id="balanceAmt">₹0</div>
+    <div class="balance-sub">
+      <span class="in">↑ In ₹<span id="totalIn">0</span></span>
+      <span class="out">↓ Out ₹<span id="totalOut">0</span></span>
+    </div>
+  </div>
+
+  <div class="mic-zone">
+    <button class="mic-btn" id="micBtn" aria-label="Tap to speak">
+      <div class="pulse"></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1D2B3A" stroke-width="1.8">
+        <path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3z"/>
+        <path d="M19 11a7 7 0 01-14 0"/>
+        <path d="M12 18v3"/>
+      </svg>
+    </button>
+    <div class="mic-hint" id="micHint">Tap and say: "200 khaana" or "5000 salary mila"</div>
+  </div>
+
+  <div class="manual">
+    <div class="manual-row">
+      <input type="text" id="manualInput" placeholder="e.g. 150 auto ya 3000 salary" />
+      <button id="manualAdd">Add</button>
+    </div>
+    <div class="manual-toggle">
+      <div class="type-pill active-out" id="pillOut">Expense</div>
+      <div class="type-pill" id="pillIn">Income</div>
+    </div>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-title">Recent Entries</div>
+    <div id="entryList"></div>
+  </div>
+
+  <footer>Data stays on this device · Har entry tera apna</footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'khata:entries';
+let entries = [];
+let manualType = 'expense';
+
+const balanceAmt = document.getElementById('balanceAmt');
+const totalInEl = document.getElementById('totalIn');
+const totalOutEl = document.getElementById('totalOut');
+const entryList = document.getElementById('entryList');
+const micBtn = document.getElementById('micBtn');
+const micHint = document.getElementById('micHint');
+const manualInput = document.getElementById('manualInput');
+const manualAdd = document.getElementById('manualAdd');
+const pillOut = document.getElementById('pillOut');
+const pillIn = document.getElementById('pillIn');
+
+const CATEGORY_MAP = [
+  { keys: ['khaana','khana','food','lunch','dinner','nashta','breakfast','swiggy','zomato','restaurant'], label: 'Food' },
+  { keys: ['auto','bus','train','uber','ola','petrol','diesel','travel','rickshaw','metro'], label: 'Travel' },
+  { keys: ['recharge','mobile','data','wifi','internet'], label: 'Recharge' },
+  { keys: ['rent','kiraya'], label: 'Rent' },
+  { keys: ['shopping','clothes','kapde','amazon','flipkart','myntra'], label: 'Shopping' },
+  { keys: ['dawai','medicine','doctor','hospital'], label: 'Medical' },
+  { keys: ['chai','coffee','tea'], label: 'Chai/Coffee' },
+  { keys: ['grocery','kirana','sabzi','vegetables'], label: 'Grocery' },
+  { keys: ['salary','income','kamaya','freelance','bonus'], label: 'Salary' },
+  { keys: ['course','book','kitab','study','coaching','fee'], label: 'Study' },
+];
+
+const INCOME_WORDS = ['mila','mile','mili','salary','income','kamaya','credit','jama','received','receive','aaya','aayi','bonus','mile the'];
+
+function loadEntries(){
+  window.storage.get(STORAGE_KEY).then(res=>{
+    if(res && res.value){
+      try{ entries = JSON.parse(res.value); }catch(e){ entries = []; }
+    }
+    render();
+  }).catch(()=>{ entries = []; render(); });
+}
+
+function saveEntries(){
+  window.storage.set(STORAGE_KEY, JSON.stringify(entries)).catch(err=>{
+    console.error('save failed', err);
+  });
+}
+
+function detectCategory(text){
+  const lower = text.toLowerCase();
+  for(const c of CATEGORY_MAP){
+    if(c.keys.some(k=>lower.includes(k))) return c.label;
+  }
+  return 'Other';
+}
+
+function detectType(text){
+  const lower = text.toLowerCase();
+  return INCOME_WORDS.some(w=>lower.includes(w)) ? 'income' : 'expense';
+}
+
+function extractAmount(text){
+  const match = text.match(/\d+(\.\d+)?/);
+  return match ? parseFloat(match[0]) : null;
+}
+
+function addEntry(rawText, forcedType){
+  const amount = extractAmount(rawText);
+  if(!amount){
+    micHint.textContent = 'Amount samajh nahi aaya — number bolo, jaise "200 khaana"';
+    micHint.classList.add('err');
+    return;
+  }
+  const type = forcedType || detectType(rawText);
+  const category = detectCategory(rawText);
+  entries.unshift({
+    id: Date.now(),
+    amount, type, category,
+    raw: rawText,
+    time: new Date().toISOString()
+  });
+  saveEntries();
+  render();
+  micHint.classList.remove('err');
+  micHint.textContent = 'Tap and say: "200 khaana" or "5000 salary mila"';
+}
+
+function deleteEntry(id){
+  entries = entries.filter(e=>e.id!==id);
+  saveEntries();
+  render();
+}
+
+function formatTime(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) + ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+
+function render(){
+  let totalIn=0, totalOut=0;
+  entries.forEach(e=>{
+    if(e.type==='income') totalIn += e.amount;
+    else totalOut += e.amount;
+  });
+  const balance = totalIn - totalOut;
+  balanceAmt.textContent = '₹' + balance.toLocaleString('en-IN');
+  totalInEl.textContent = totalIn.toLocaleString('en-IN');
+  totalOutEl.textContent = totalOut.toLocaleString('en-IN');
+
+  if(entries.length===0){
+    entryList.innerHTML = '<div class="empty">Koi entry nahi hai abhi — bol ke ya type karke pehli entry daalo.</div>';
+    return;
+  }
+
+  entryList.innerHTML = entries.map(e=>`
+    <div class="entry">
+      <div class="left">
+        <div class="cat">${e.category}</div>
+        <div class="time">${formatTime(e.time)}</div>
+      </div>
+      <div class="amt ${e.type==='income'?'in':'out'}">${e.type==='income'?'+':'-'}₹${e.amount.toLocaleString('en-IN')}</div>
+      <button class="del" data-id="${e.id}" aria-label="Delete">✕</button>
+    </div>
+  `).join('');
+
+  entryList.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteEntry(Number(btn.dataset.id)));
+  });
+}
+
+// Manual entry
+pillOut.addEventListener('click', ()=>{
+  manualType='expense';
+  pillOut.classList.add('active-out');
+  pillIn.classList.remove('active-in');
+});
+pillIn.addEventListener('click', ()=>{
+  manualType='income';
+  pillIn.classList.add('active-in');
+  pillOut.classList.remove('active-out');
+});
+manualAdd.addEventListener('click', ()=>{
+  const text = manualInput.value.trim();
+  if(!text) return;
+  addEntry(text, manualType);
+  manualInput.value='';
+});
+manualInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter') manualAdd.click();
+});
+
+// Voice recognition
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+if(SpeechRecognition){
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = ()=>{
+    listening = true;
+    micBtn.classList.add('listening');
+    micHint.classList.remove('err');
+    micHint.textContent = 'Sun raha hoon... bolo';
+  };
+  recognition.onend = ()=>{
+    listening = false;
+    micBtn.classList.remove('listening');
+  };
+  recognition.onerror = (e)=>{
+    listening = false;
+    micBtn.classList.remove('listening');
+    micHint.classList.add('err');
+    if(e.error === 'not-allowed' || e.error === 'permission-denied'){
+      micHint.textContent = 'Mic permission nahi mili — neeche type karke add karo';
+    } else {
+      micHint.textContent = 'Sun nahi paya, dobara try karo';
+    }
+  };
+  recognition.onresult = (e)=>{
+    const text = e.results[0][0].transcript;
+    micHint.classList.remove('err');
+    micHint.textContent = 'Suna: "' + text + '"';
+    addEntry(text);
+  };
+
+  micBtn.addEventListener('click', ()=>{
+    if(listening){ recognition.stop(); return; }
+    try{ recognition.start(); }catch(err){ /* already started */ }
+  });
+} else {
+  micHint.textContent = 'Voice is browser support nahi karta — neeche type karke add karo';
+  micBtn.style.opacity = '0.4';
+  micBtn.style.cursor = 'not-allowed';
+}
+
+loadEntries();
+</script>
+</body>
+</html>
