@@ -212,7 +212,28 @@
     border-bottom: 1px dotted var(--line);
     font-size:13px;
     gap:8px;
+    cursor:pointer;
   }
+  .entry-wrap{ }
+  .detail{
+    display:none;
+    background: var(--paper-dark);
+    border-radius: 3px;
+    padding: 0 10px;
+    max-height:0;
+    overflow:hidden;
+    font-size:12px;
+    color:var(--ink-soft);
+    transition: max-height .2s ease, padding .2s ease;
+  }
+  .detail.open{
+    display:block;
+    max-height:120px;
+    padding: 8px 10px;
+    margin-bottom:6px;
+  }
+  .detail div{ margin:3px 0; word-break:break-word; }
+  .detail strong{ color:var(--ink); }
   .entry .left{ flex:1; min-width:0; }
   .entry .cat{ color:var(--ink); font-weight:600; }
   .entry .time{ color:var(--ink-soft); font-size:11px; margin-top:2px; }
@@ -393,7 +414,7 @@ function extractAmount(text){
   return wordsToNumber(text);
 }
 
-function addEntry(rawText, forcedType){
+function addEntry(rawText, forcedType, source){
   const amount = extractAmount(rawText);
   if(!amount){
     micHint.textContent = 'Amount samajh nahi aaya. Suna: "' + rawText + '" — number bolo, jaise "200 khaana"';
@@ -406,6 +427,7 @@ function addEntry(rawText, forcedType){
     id: Date.now(),
     amount, type, category,
     raw: rawText,
+    source: source || 'manual',
     time: new Date().toISOString()
   });
   saveEntries();
@@ -442,15 +464,30 @@ function render(){
   }
 
   entryList.innerHTML = entries.map(e=>`
-    <div class="entry">
-      <div class="left">
-        <div class="cat">${e.category}</div>
-        <div class="time">${formatTime(e.time)}</div>
+    <div class="entry-wrap">
+      <div class="entry" data-id="${e.id}">
+        <div class="left">
+          <div class="cat">${e.category}</div>
+          <div class="time">${formatTime(e.time)}</div>
+        </div>
+        <div class="amt ${e.type==='income'?'in':'out'}">${e.type==='income'?'+':'-'}₹${e.amount.toLocaleString('en-IN')}</div>
+        <button class="del" data-id="${e.id}" aria-label="Delete">✕</button>
       </div>
-      <div class="amt ${e.type==='income'?'in':'out'}">${e.type==='income'?'+':'-'}₹${e.amount.toLocaleString('en-IN')}</div>
-      <button class="del" data-id="${e.id}" aria-label="Delete">✕</button>
+      <div class="detail" id="detail-${e.id}">
+        <div><strong>Added:</strong> ${e.source === 'voice' ? 'Voice se' : 'Manually'}</div>
+        ${e.source === 'voice' ? `<div><strong>Bola tha:</strong> "${e.raw}"</div>` : `<div><strong>Type kiya tha:</strong> "${e.raw}"</div>`}
+      </div>
     </div>
   `).join('');
+
+  entryList.querySelectorAll('.entry').forEach(row=>{
+    row.addEventListener('click', (ev)=>{
+      if(ev.target.classList.contains('del')) return;
+      const id = row.dataset.id;
+      const detail = document.getElementById('detail-'+id);
+      detail.classList.toggle('open');
+    });
+  });
 
   entryList.querySelectorAll('.del').forEach(btn=>{
     btn.addEventListener('click', ()=> deleteEntry(Number(btn.dataset.id)));
@@ -471,7 +508,7 @@ pillIn.addEventListener('click', ()=>{
 manualAdd.addEventListener('click', ()=>{
   const text = manualInput.value.trim();
   if(!text) return;
-  addEntry(text, manualType);
+  addEntry(text, manualType, 'manual');
   manualInput.value='';
 });
 manualInput.addEventListener('keydown', e=>{
@@ -513,7 +550,7 @@ if(SpeechRecognition){
     const text = e.results[0][0].transcript;
     micHint.classList.remove('err');
     micHint.textContent = 'Suna: "' + text + '"';
-    addEntry(text);
+    addEntry(text, null, 'voice');
   };
 
   micBtn.addEventListener('click', ()=>{
