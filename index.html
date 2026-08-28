@@ -346,9 +346,47 @@ function detectType(text){
   return INCOME_WORDS.some(w=>lower.includes(w)) ? 'income' : 'expense';
 }
 
+const NUMBER_WORDS = {
+  ek:1, one:1, do:2, two:2, teen:3, three:3, chaar:4, char:4, four:4,
+  paanch:5, panch:5, five:5, chhe:6, che:6, six:6, saat:7, seven:7,
+  aath:8, eight:8, nau:9, nine:9, das:10, dus:10, ten:10,
+  gyarah:11, eleven:11, barah:12, twelve:12, terah:13, thirteen:13,
+  chaudah:14, fourteen:14, pandrah:15, fifteen:15, solah:16, sixteen:16,
+  satrah:17, seventeen:17, atharah:18, eighteen:18, unnees:19, nineteen:19,
+  bees:20, twenty:20, tees:30, thirty:30, chalis:40, forty:40,
+  pachas:50, fifty:50, saath:60, sixty:60, sattar:70, seventy:70,
+  assi:80, eighty:80, nabbe:90, ninety:90
+};
+const MULTIPLIER_WORDS = {
+  sau:100, hundred:100,
+  hazaar:1000, hazar:1000, thousand:1000, k:1000,
+  lakh:100000, lac:100000
+};
+
+function wordsToNumber(text){
+  const tokens = text.toLowerCase().replace(/[^a-z0-9.\s]/g,' ').split(/\s+/).filter(Boolean);
+  let total = 0, current = 0, found = false;
+  for(const tok of tokens){
+    if(/^\d+(\.\d+)?$/.test(tok)){
+      current += parseFloat(tok);
+      found = true;
+    } else if(tok in NUMBER_WORDS){
+      current += NUMBER_WORDS[tok];
+      found = true;
+    } else if(tok in MULTIPLIER_WORDS){
+      if(current === 0) current = 1;
+      current *= MULTIPLIER_WORDS[tok];
+      total += current;
+      current = 0;
+      found = true;
+    }
+  }
+  total += current;
+  return found ? total : null;
+}
+
 function extractAmount(text){
-  const match = text.match(/\d+(\.\d+)?/);
-  return match ? parseFloat(match[0]) : null;
+  return wordsToNumber(text);
 }
 
 function addEntry(rawText, forcedType){
