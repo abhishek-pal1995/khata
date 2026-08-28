@@ -319,18 +319,21 @@ const CATEGORY_MAP = [
 const INCOME_WORDS = ['mila','mile','mili','salary','income','kamaya','credit','jama','received','receive','aaya','aayi','bonus','mile the'];
 
 function loadEntries(){
-  window.storage.get(STORAGE_KEY).then(res=>{
-    if(res && res.value){
-      try{ entries = JSON.parse(res.value); }catch(e){ entries = []; }
-    }
-    render();
-  }).catch(()=>{ entries = []; render(); });
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    entries = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    entries = [];
+  }
+  render();
 }
 
 function saveEntries(){
-  window.storage.set(STORAGE_KEY, JSON.stringify(entries)).catch(err=>{
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }catch(err){
     console.error('save failed', err);
-  });
+  }
 }
 
 function detectCategory(text){
