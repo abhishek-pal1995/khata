@@ -362,8 +362,9 @@ const NUMBER_WORDS = {
 };
 const MULTIPLIER_WORDS = {
   sau:100, hundred:100,
-  hazaar:1000, hazar:1000, thousand:1000, k:1000,
-  lakh:100000, lac:100000
+  hazaar:1000, hazar:1000, hajar:1000, hazzar:1000, hazaaron:1000,
+  thousand:1000, k:1000,
+  lakh:100000, lac:100000, lack:100000
 };
 
 function wordsToNumber(text){
@@ -395,7 +396,7 @@ function extractAmount(text){
 function addEntry(rawText, forcedType){
   const amount = extractAmount(rawText);
   if(!amount){
-    micHint.textContent = 'Amount samajh nahi aaya — number bolo, jaise "200 khaana"';
+    micHint.textContent = 'Amount samajh nahi aaya. Suna: "' + rawText + '" — number bolo, jaise "200 khaana"';
     micHint.classList.add('err');
     return;
   }
