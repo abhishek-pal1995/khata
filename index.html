@@ -122,7 +122,7 @@ function party(){const p=B().p.find(x=>x.id===S.pid);if(!p){S.v='home';return ho
 const tx=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)||a.id.localeCompare(z.id)).map(x=>({...x,r:(r+=x.d==='g'?x.a:-x.a)})).reverse();
 return `<div class=top><button class=ic data-a=back>←</button><b>${esc(p.n)}</b><button class=ic data-a=editp>${t('ed')}</button></div>
 <div class=hd><small class=s>${b>0?t('get'):b<0?t('give'):t('bal')}</small><big class="${b>0?'g':b<0?'r':''}">${fmt(b)}</big>
-<div class=acts><button class=chip data-a=rep>📊 Report</button>${b>0?`<button class=chip data-a=rem>${t('rem')}</button>`:''}${b>0&&p.ph?`<button class=chip data-a=remt>Sirf text</button>`:''}<button class=chip data-a=stmt>${t('st')}</button></div></div>
+<div class=acts><button class=chip data-a=rep>📊 Report</button>${b>0?`<button class=chip data-a=rem>${t('rem')}</button>`:''}${b>0&&p.ph?`<button class=chip data-a=remt>💬 Text (seedha chat)</button>`:''}<button class=chip data-a=stmt>${t('st')}</button></div></div>
 ${bb()}${tx.length?tx.map(x=>`<div class=row data-a=edt data-id="${x.id}"><div><b class="${x.d==='g'?'r':'g'}">${sm(x.id)}${x.d==='g'?'−':'+'}${fmt(x.a)}</b>${x.du&&x.d==='g'?`<span class=badge style="${x.du<td()&&b>0?'':'background:var(--is)'}">due ${fd(x.du)}</span>`:''}<div class=s>${ft(x)} ${esc(x.n)}</div></div><div class=s>Bal ${fmt(x.r)}</div></div>`).join(''):`<div class=empty>${t('nil')}</div>`}
 <div class=fab><button class="btn br" data-a=ent data-d=g>${t('gave')}</button><button class=mic data-a=mic>🎙</button><button class="btn bg" data-a=ent data-d=t>${t('got')}</button></div>`}
 function sheet(){const h=S.sh,f=(id,l,v,ty='text',ex='')=>`<label>${l}</label><input id=f_${id} type=${ty} value="${esc(v??'')}" ${ex}>`;
@@ -156,31 +156,38 @@ const rs=n=>(n<0?'-':'')+'Rs. '+Math.abs(Math.round(n*100)/100).toLocaleString('
 const NAVY=[29,43,58],RED=[169,59,46],GRN=[46,110,78],PAP=[244,240,228];
 const pl=p=>{const u=(B().pf||{}).upi;return u?location.href.split(/[?#]/)[0]+'?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(B().n)+'&am='+bal(p).toFixed(2)+'&tn='+encodeURIComponent('Dues - '+p.n):''};
 function qrImg(u){if(!window.QRCode)return null;const h=document.createElement('div');new QRCode(h,{text:u,width:220,height:220});const c=h.querySelector('canvas');return c?c.toDataURL('image/png'):null}
+const INK=NAVY,PAPER=[236,231,216],PAPD=[223,216,196];
 function mkpdf(kind){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
-const d=new J({unit:'pt',format:'a4'}),W=595,M=34,b=B(),pf=b.pf||{},st=kind==='st',p=b.p.find(x=>x.id===(st?S.pid:S.r.pid)),D=st?null:repD(),txs=st?b.tx.filter(x=>x.c===p.id):D.tx;
-const sub=st?p.n+(p.ph?'  |  '+p.ph:''):(p?p.n:'All parties')+'  |  '+(D.f<'1000'?'All time':fd(D.f))+' - '+fd(D.t);
+const d=new J({unit:'pt',format:'a4'}),W=595,M=36,b=B(),pf=b.pf||{},st=kind==='st',p=b.p.find(x=>x.id===(st?S.pid:S.r.pid)),D=st?null:repD(),txs=st?b.tx.filter(x=>x.c===p.id):D.tx;
+const sub=sx(st?p.n+(p.ph?'  |  '+p.ph:''):(p?p.n:'All parties')+'  |  '+(D.f<'1000'?'All time':fd(D.f))+' - '+fd(D.t)).slice(0,64);
 const sum=k=>txs.filter(x=>x.d===k).reduce((s,x)=>s+x.a,0),g=sum('g'),r=sum('t'),net=g-r,pay=st&&net>0&&pf.upi;
 if(st&&net>0&&!pf.upi)toast('Tip: Settings → Shop profile mein UPI ID daalo, PDF mein Pay button aa jayega');
-d.setFillColor(...NAVY);d.rect(14,14,W-28,82,'F');d.setFillColor(...RED);d.rect(14,96,W-28,5,'F');
-d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(24);d.text(sx(b.n),M,50);
-d.setFont('helvetica','normal');d.setFontSize(10);d.text(sx(pf.tg||''),M,66);d.text(sx([pf.ad,pf.ph].filter(Boolean).join('  |  ')),M,82);
-d.setFont('helvetica','bold');d.setFontSize(13);d.text(st?'ACCOUNT STATEMENT':'REPORT',W-M,44,{align:'right'});
-d.setFont('helvetica','normal');d.setFontSize(9);d.text(sx(sub),W-M,62,{align:'right'});d.text('Date: '+fd(td()),W-M,78,{align:'right'});
+const pg=first=>{d.setFillColor(...PAPER);d.rect(0,0,W,842,'F');if(!first)return;
+const nm=sx(b.n),fs=Math.min(26,Math.floor(300/(.6*Math.max(nm.length,1))));
+d.setTextColor(...INK);d.setFont('courier','bold');d.setFontSize(fs);d.text(nm,M,58);
+d.setFont('courier','normal');d.setFontSize(9);d.setTextColor(...RED);d.text(sx(pf.tg||''),M,72);d.setTextColor(...INK);d.text(sx([pf.ad,pf.ph].filter(Boolean).join(' | ')).slice(0,60),M,85);
+d.setFont('courier','bold');d.setFontSize(12);d.setTextColor(...RED);d.text(st?'ACCOUNT STATEMENT':'REPORT',W-M,46,{align:'right'});
+d.setFont('courier','normal');d.setFontSize(9);d.setTextColor(...INK);d.text('Date: '+fd(td()),W-M,60,{align:'right'});
+if(st){const lb=net>0?'[ DUE ]':net<0?'[ CREDIT ]':'[ SETTLED ]';d.setFont('courier','bold');d.setFontSize(15);d.setTextColor(...(net>0?RED:GRN));d.text(lb,W-M-d.getTextWidth(lb)-6,88,{angle:4})}
+d.setDrawColor(...INK);d.setLineWidth(1.8);d.line(M,98,W-M,98);d.setLineWidth(.5);d.line(M,102,W-M,102);
+d.setFont('courier','bold');d.setFontSize(10);d.setTextColor(...INK);d.text(sub,M,120);
 const w=(W-2*M-20)/3;[[st?'YOU GAVE':'GAVE',g,RED],[st?'YOU RECEIVED':'GOT',r,GRN],[st?'BALANCE DUE':'NET',net,net>0?RED:GRN]].forEach((c,i)=>{const x=M+i*(w+10);
-d.setDrawColor(...NAVY);d.setLineWidth(1);d.setFillColor(...PAP);d.roundedRect(x,120,w,52,6,6,'FD');d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(8);d.text(c[0],x+10,138);d.setTextColor(...c[2]);d.setFont('helvetica','bold');d.setFontSize(15);d.text(rs(c[1]),x+10,160)});
+d.setFillColor(...PAPD);d.setDrawColor(...INK);d.setLineWidth(1);d.setLineDashPattern([3,2],0);d.roundedRect(x,132,w,52,2,2,'FD');d.setLineDashPattern([],0);
+d.setFont('courier','normal');d.setFontSize(8);d.setTextColor(...INK);d.text(c[0],x+10,148);d.setFont('courier','bold');d.setFontSize(14);d.setTextColor(...c[2]);d.text(rs(c[1]),x+10,172)})};
+pg(true);
 const sorted=[...txs].sort((a,z)=>ts(a).localeCompare(ts(z)));let run=0,head,body,cs;
 if(st||p){head=[['Date / Time','Note','Gave','Got'].concat(st?['Balance']:[])];body=sorted.map(x=>[fd(x.dt)+(x.tm?' '+x.tm:''),sx(x.n),x.d==='g'?rs(x.a):'',x.d==='t'?rs(x.a):''].concat(st?[rs(run+=x.d==='g'?x.a:-x.a)]:[]));cs={2:{halign:'right',textColor:RED},3:{halign:'right',textColor:GRN},4:{halign:'right',fontStyle:'bold'}}}
 else{const m={};txs.forEach(x=>{const a=m[x.c]=m[x.c]||[0,0];a[x.d==='g'?0:1]+=x.a});head=[['Party','Gave','Got','Net']];body=Object.keys(m).map(id=>[sx((b.p.find(z=>z.id===id)||{n:'?'}).n),rs(m[id][0]),rs(m[id][1]),rs(m[id][0]-m[id][1])]);cs={1:{halign:'right',textColor:RED},2:{halign:'right',textColor:GRN},3:{halign:'right',fontStyle:'bold'}}}
 if(!body.length)body=[head[0].map((_,i)=>i?'':'No entries in this period')];
-d.autoTable({startY:188,head,body,theme:'grid',margin:{left:M,right:M,top:40,bottom:50},styles:{fontSize:9,cellPadding:6,lineColor:[200,192,170],lineWidth:.5},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:PAP},columnStyles:cs});
-let y=d.lastAutoTable.finalY+18;if(y>680){d.addPage();y=40}
-if(!st&&!p){const c=k=>D.cs.filter(z=>z.d===k).reduce((s,z)=>s+z.a,0);d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(10);d.text('Cash Book:  In '+rs(c('i'))+'   |   Out '+rs(c('o')),M,y)}
-if(pay){const u=upl(p),url=pl(p),qr=qrImg(u);d.setDrawColor(...NAVY);d.setLineWidth(2);d.roundedRect(M,y,W-2*M,126,8,8);
-d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(9);d.text('PAYABLE AMOUNT',M+16,y+24);d.setTextColor(...RED);d.setFont('helvetica','bold');d.setFontSize(26);d.text(rs(net),M+16,y+54);
-d.setFillColor(...GRN);d.roundedRect(M+16,y+70,220,34,6,6,'F');d.setTextColor(255);d.setFontSize(11);d.text('PAY '+rs(net)+' VIA UPI',M+126,y+91,{align:'center'});d.link(M+16,y+70,220,34,{url});
-d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(8);d.text('UPI ID: '+sx(pf.upi),M+16,y+118);
-if(qr){d.addImage(qr,'PNG',W-M-114,y+10,96,96);d.text('Scan to pay',W-M-66,y+118,{align:'center'})}}
-const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...NAVY);d.setLineWidth(1.5);d.rect(14,14,W-28,814);d.setTextColor(120);d.setFont('helvetica','normal');d.setFontSize(8);d.text('Generated with Khata  |  Page '+i+' of '+n,W/2,820,{align:'center'})}
+d.autoTable({startY:200,head,body,theme:'grid',margin:{left:M,right:M,top:40,bottom:56},willDrawPage:h=>{if(h.pageNumber>1)pg(false)},didParseCell:h=>{const c=cs[h.column.index];if(h.section==='head'&&c&&c.halign)h.cell.styles.halign=c.halign},styles:{font:'courier',fontSize:8.5,cellPadding:6,lineColor:[150,140,115],lineWidth:.4,textColor:INK,fillColor:PAPER},headStyles:{fillColor:INK,textColor:PAPER,fontStyle:'bold'},alternateRowStyles:{fillColor:PAPD},columnStyles:cs});
+let y=d.lastAutoTable.finalY+20;if(y>640){d.addPage();pg(false);y=48}
+if(!st&&!p){const c=k=>D.cs.filter(z=>z.d===k).reduce((s,z)=>s+z.a,0);d.setTextColor(...INK);d.setFont('courier','bold');d.setFontSize(10);d.text('Cash Book:  In '+rs(c('i'))+'  |  Out '+rs(c('o')),M,y)}
+if(pay){const u=upl(p),url=pl(p),qr=qrImg(u);d.setDrawColor(...INK);d.setLineWidth(1.4);d.setLineDashPattern([4,3],0);d.roundedRect(M,y,W-2*M,132,3,3);d.setLineDashPattern([],0);
+d.setTextColor(...INK);d.setFont('courier','normal');d.setFontSize(9);d.text('PAYABLE AMOUNT',M+16,y+24);d.setTextColor(...RED);d.setFont('courier','bold');d.setFontSize(24);d.text(rs(net),M+16,y+52);
+d.setFillColor(...GRN);d.setDrawColor(...INK);d.setLineWidth(1.2);d.rect(M+16,y+68,236,34,'FD');d.setTextColor(...PAPER);d.setFontSize(10);d.text('PAY '+rs(net)+' VIA UPI',M+134,y+89,{align:'center'});d.link(M+16,y+68,236,34,{url});
+d.setTextColor(...INK);d.setFont('courier','normal');d.setFontSize(8);d.text('UPI ID: '+sx(pf.upi),M+16,y+120);
+if(qr){d.addImage(qr,'PNG',W-M-116,y+12,96,96);d.text('Scan to pay',W-M-68,y+122,{align:'center'})}}
+const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...INK);d.setLineWidth(1.8);d.rect(16,16,W-32,810);d.setLineWidth(.5);d.rect(21,21,W-42,800);d.setTextColor(...INK);d.setFont('courier','normal');d.setFontSize(8);d.text('~ Generated with Khata  |  Page '+i+' of '+n+' ~',W/2,812,{align:'center'})}
 return{d,name:((st?'statement-'+p.n:'report')+'-'+td()).replace(/[^\w.-]+/g,'_')+'.pdf'}}
 const sm=id=>S.sel?(S.sel.includes(id)?'☑ ':'☐ '):'';
 const cids=()=>S.v==='party'?B().tx.filter(x=>x.c===S.pid):S.tab==='x'?B().cash:B().p.filter(p=>p.t===S.tab);
@@ -234,6 +241,7 @@ if(h.m==='cash'){o.cat=cat(o.n)==='Other'&&h.cat?h.cat:cat(o.n);h.id?Object.assi
 else{o.du=val('du')||'';h.id?Object.assign(B().tx.find(x=>x.id===h.id),o):B().tx.push({id:uid(),c:S.pid,...o})}save();S.sh=null;R()},
 dl:()=>rm(S.sh.m==='cash'?B().cash:B().tx,S.sh.id),
 rem:async()=>{const p=B().p.find(x=>x.id===S.pid),pu=pl(p),msg=`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai.${pu?' Pay karne ke liye: '+pu:''} Dhanyawad 🙏`,r=mkpdf('st');
+navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{});toast('Message copy ho gaya, WhatsApp mein paste kar dena');
 if(r){const f=new File([r.d.output('blob')],r.name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:msg});return}catch(e){if(e.name==='AbortError')return}}r.d.save(r.name);toast('PDF download ho gaya, WhatsApp mein attach kar dena')}
 let n=(p.ph||'').replace(/\D/g,'');if(n.length===10)n='91'+n;open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank')},
 remt:()=>{const p=B().p.find(x=>x.id===S.pid),pu=pl(p);let n=p.ph.replace(/\D/g,'');if(n.length===10)n='91'+n;open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai.${pu?' Pay karne ke liye: '+pu:''} Dhanyawad 🙏`),'_blank')},
