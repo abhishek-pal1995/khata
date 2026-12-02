@@ -1,569 +1,176 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ECE7D8">
 <title>Khata — Voice Ledger</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --paper: #ECE7D8;
-    --paper-dark: #DFD8C4;
-    --ink: #1D2B3A;
-    --ink-soft: #4A5568;
-    --red: #A93B2E;
-    --green: #2E6E4E;
-    --line: rgba(29,43,58,0.18);
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{
-    background: #14181f;
-    min-height:100vh;
-    font-family:'IBM Plex Mono', monospace;
-    color:var(--ink);
-    display:flex;
-    justify-content:center;
-    padding: 18px 12px 60px;
-  }
-  .sheet{
-    width:100%;
-    max-width:420px;
-    background:
-      linear-gradient(var(--paper), var(--paper));
-    background-color: var(--paper);
-    border-radius: 4px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
-    position:relative;
-    overflow:hidden;
-  }
-  /* torn perforated top edge */
-  .tear{
-    height:14px;
-    width:100%;
-    background:
-      radial-gradient(circle at 8px 0, transparent 7px, var(--paper) 7.5px) repeat-x;
-    background-size: 16px 14px;
-    background-color:#14181f;
-  }
-  header{
-    padding: 18px 22px 10px;
-    text-align:center;
-    border-bottom: 1px dashed var(--line);
-  }
-  .brand{
-    font-family:'Special Elite', monospace;
-    font-size: 26px;
-    letter-spacing: 1px;
-    color: var(--ink);
-  }
-  .brand span{ color: var(--red); }
-  .sub{
-    font-size:11px;
-    color:var(--ink-soft);
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    margin-top:4px;
-  }
-  .balance-block{
-    text-align:center;
-    padding: 22px 22px 18px;
-    border-bottom: 1px dashed var(--line);
-  }
-  .balance-label{
-    font-size:10px;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    color:var(--ink-soft);
-  }
-  .balance-amt{
-    font-family:'Special Elite', monospace;
-    font-size:44px;
-    margin-top:4px;
-    line-height:1;
-  }
-  .balance-sub{
-    display:flex;
-    justify-content:center;
-    gap:22px;
-    margin-top:12px;
-    font-size:12px;
-  }
-  .balance-sub .in{ color:var(--green); }
-  .balance-sub .out{ color:var(--red); }
-
-  .mic-zone{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    padding: 26px 22px 10px;
-    border-bottom: 1px dashed var(--line);
-  }
-  .mic-btn{
-    width:84px;height:84px;border-radius:50%;
-    border:2px solid var(--ink);
-    background: var(--paper);
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;
-    position:relative;
-    transition: transform .15s ease, background .2s ease;
-  }
-  .mic-btn:active{ transform: scale(0.95); }
-  .mic-btn.listening{
-    background: var(--ink);
-  }
-  .mic-btn.listening svg path, .mic-btn.listening svg rect{
-    stroke: var(--paper);
-    fill: var(--paper);
-  }
-  .mic-btn svg{ width:32px;height:32px; }
-  .pulse{
-    position:absolute;
-    inset:-8px;
-    border-radius:50%;
-    border:2px solid var(--red);
-    opacity:0;
-  }
-  .mic-btn.listening .pulse{
-    animation: pulse 1.4s ease-out infinite;
-  }
-  @keyframes pulse{
-    0%{ opacity:0.7; transform:scale(1); }
-    100%{ opacity:0; transform:scale(1.4); }
-  }
-  .mic-hint{
-    margin-top:12px;
-    font-size:12px;
-    color:var(--ink-soft);
-    text-align:center;
-    min-height:32px;
-    line-height:1.5;
-  }
-  .mic-hint.err{ color:var(--red); }
-
-  .manual{
-    padding: 16px 22px;
-    border-bottom: 1px dashed var(--line);
-  }
-  .manual-row{
-    display:flex;
-    gap:8px;
-  }
-  .manual input[type=text]{
-    flex:1;
-    font-family:'IBM Plex Mono', monospace;
-    font-size:13px;
-    padding:9px 10px;
-    border:1px solid var(--line);
-    background:#fff;
-    border-radius:3px;
-    color:var(--ink);
-  }
-  .manual button{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:12px;
-    font-weight:600;
-    padding:9px 14px;
-    border:1px solid var(--ink);
-    background:var(--ink);
-    color:var(--paper);
-    border-radius:3px;
-    cursor:pointer;
-  }
-  .manual-toggle{
-    display:flex;
-    gap:6px;
-    margin-top:8px;
-  }
-  .type-pill{
-    flex:1;
-    text-align:center;
-    padding:6px 0;
-    font-size:11px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    border:1px solid var(--line);
-    border-radius:3px;
-    cursor:pointer;
-    color:var(--ink-soft);
-    background:transparent;
-  }
-  .type-pill.active-out{ background:var(--red); color:#fff; border-color:var(--red); }
-  .type-pill.active-in{ background:var(--green); color:#fff; border-color:var(--green); }
-
-  .ledger{
-    padding: 6px 22px 24px;
-    max-height: 360px;
-    overflow-y:auto;
-  }
-  .ledger-title{
-    font-size:10px;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    color:var(--ink-soft);
-    margin: 14px 0 8px;
-  }
-  .entry{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    padding:9px 0;
-    border-bottom: 1px dotted var(--line);
-    font-size:13px;
-    gap:8px;
-    cursor:pointer;
-  }
-  .entry-wrap{ }
-  .detail{
-    display:none;
-    background: var(--paper-dark);
-    border-radius: 3px;
-    padding: 0 10px;
-    max-height:0;
-    overflow:hidden;
-    font-size:12px;
-    color:var(--ink-soft);
-    transition: max-height .2s ease, padding .2s ease;
-  }
-  .detail.open{
-    display:block;
-    max-height:120px;
-    padding: 8px 10px;
-    margin-bottom:6px;
-  }
-  .detail div{ margin:3px 0; word-break:break-word; }
-  .detail strong{ color:var(--ink); }
-  .entry .left{ flex:1; min-width:0; }
-  .entry .cat{ color:var(--ink); font-weight:600; }
-  .entry .time{ color:var(--ink-soft); font-size:11px; margin-top:2px; }
-  .entry .amt{ font-weight:700; white-space:nowrap; }
-  .entry .amt.out{ color:var(--red); }
-  .entry .amt.in{ color:var(--green); }
-  .entry .del{
-    background:none;border:none;color:var(--ink-soft);
-    cursor:pointer;font-size:14px;padding:0 0 0 6px;
-  }
-  .empty{
-    text-align:center;
-    color:var(--ink-soft);
-    font-size:12px;
-    padding: 20px 0;
-    font-style:italic;
-  }
-  footer{
-    padding: 12px 22px 20px;
-    text-align:center;
-    font-size:10px;
-    color:var(--ink-soft);
-    letter-spacing:1px;
-  }
+:root{--p:#ECE7D8;--pd:#DFD8C4;--i:#1D2B3A;--is:#4A5568;--r:#A93B2E;--g:#2E6E4E;--l:rgba(29,43,58,.18);--bg:#14181f;--c:#fff}
+[data-t=dark]{--p:#1f262f;--pd:#2a323d;--i:#e8e2d0;--is:#9aa5b1;--r:#e0705f;--g:#5fb88a;--l:rgba(232,226,208,.2);--bg:#0b0e13;--c:#2a323d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px 'IBM Plex Mono',monospace;color:var(--i);display:flex;justify-content:center}
+#app{width:100%;max-width:440px;background:var(--p);min-height:100vh;padding-bottom:110px}
+button{font:inherit;cursor:pointer;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px dashed var(--l)}
+.brand{font:26px 'Special Elite',monospace}.brand b{color:var(--r)}
+.ic{background:none;border:1px solid var(--l);border-radius:4px;padding:6px 10px}
+.sum{display:flex;border-bottom:1px dashed var(--l)}
+.sum>div{flex:1;text-align:center;padding:16px 6px}
+.sum small{display:block;font-size:11px;color:var(--is);margin-bottom:4px}
+.sum big{font:26px 'Special Elite',monospace}
+.tabs{display:flex;border-bottom:1px dashed var(--l)}
+.tabs button{flex:1;padding:11px 0;border:0;border-bottom:2px solid transparent;background:none;font-size:12px;color:var(--is)}
+.tabs .on{color:var(--i);border-color:var(--r);font-weight:700}
+.bar{padding:12px 18px 4px;display:flex;gap:6px;flex-wrap:wrap}
+input,select{font:inherit;padding:10px;border:1px solid var(--l);background:var(--c);color:var(--i);border-radius:3px;width:100%}
+.chip{border:1px solid var(--l);background:none;border-radius:14px;padding:4px 12px;font-size:12px}
+.chip.on{background:var(--i);color:var(--p)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:1px dotted var(--l);cursor:pointer;gap:10px}
+.g{color:var(--g)}.r{color:var(--r)}.s{font-size:11px;color:var(--is);margin-top:2px}
+.badge{background:var(--r);color:#fff;font-size:10px;padding:1px 7px;border-radius:9px;margin-left:6px}
+.fab{position:fixed;bottom:14px;width:100%;max-width:440px;padding:0 16px;display:flex;gap:10px;align-items:center}
+.btn{flex:1;padding:14px 6px;border:0;border-radius:4px;color:#fff;font-weight:700}
+.bg{background:var(--g)}.br{background:var(--r)}.bi{background:var(--i);color:var(--p)}
+.mic{flex:none;width:56px;height:56px;border-radius:50%;border:2px solid var(--i);background:var(--p);font-size:22px}
+.mic.on{background:var(--r);color:#fff;border-color:var(--r);animation:pl 1.2s infinite}
+@keyframes pl{50%{box-shadow:0 0 0 10px rgba(169,59,46,.25)}}
+.hd{padding:16px 18px;border-bottom:1px dashed var(--l);text-align:center}
+.hd big{font:38px 'Special Elite',monospace;display:block}
+.acts{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--is);padding:30px 18px;font-style:italic}
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.box{background:var(--p);width:100%;max-width:440px;padding:18px;border-radius:12px 12px 0 0;max-height:90vh;overflow:auto}
+.box label{display:block;font-size:11px;color:var(--is);margin:10px 0 3px}
+.box .two{display:flex;gap:8px}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--i);color:var(--p);padding:10px 14px;border-radius:4px;z-index:9;display:none;max-width:90%;font-size:12px}
+#toast u{margin-left:10px;cursor:pointer;font-weight:700}
+#pa{display:none;background:#fff;color:#000;padding:20px;font:12px monospace}
+#pa table{width:100%;border-collapse:collapse}#pa td,#pa th{border-bottom:1px solid #ccc;padding:5px;text-align:left}
+@media print{body>*:not(#pa){display:none!important}#pa{display:block!important}}
 </style>
 </head>
 <body>
-<div class="sheet">
-  <div class="tear"></div>
-  <header>
-    <div class="brand">KH<span>A</span>TA</div>
-    <div class="sub">Voice Ledger · बोलो और लिखो</div>
-  </header>
-
-  <div class="balance-block">
-    <div class="balance-label">Balance</div>
-    <div class="balance-amt" id="balanceAmt">₹0</div>
-    <div class="balance-sub">
-      <span class="in">↑ In ₹<span id="totalIn">0</span></span>
-      <span class="out">↓ Out ₹<span id="totalOut">0</span></span>
-    </div>
-  </div>
-
-  <div class="mic-zone">
-    <button class="mic-btn" id="micBtn" aria-label="Tap to speak">
-      <div class="pulse"></div>
-      <svg viewBox="0 0 24 24" fill="none" stroke="#1D2B3A" stroke-width="1.8">
-        <path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3z"/>
-        <path d="M19 11a7 7 0 01-14 0"/>
-        <path d="M12 18v3"/>
-      </svg>
-    </button>
-    <div class="mic-hint" id="micHint">Tap and say: "200 khaana" or "5000 salary mila"</div>
-  </div>
-
-  <div class="manual">
-    <div class="manual-row">
-      <input type="text" id="manualInput" placeholder="e.g. 150 auto ya 3000 salary" />
-      <button id="manualAdd">Add</button>
-    </div>
-    <div class="manual-toggle">
-      <div class="type-pill active-out" id="pillOut">Expense</div>
-      <div class="type-pill" id="pillIn">Income</div>
-    </div>
-  </div>
-
-  <div class="ledger">
-    <div class="ledger-title">Recent Entries</div>
-    <div id="entryList"></div>
-  </div>
-
-  <footer>Data stays on this device · Har entry tera apna</footer>
-</div>
-
+<div id="app"></div><div id="sh"></div><div id="toast"></div><div id="pa"></div>
+<input type="file" id="rf" accept=".json" hidden>
 <script>
-const STORAGE_KEY = 'khata:entries';
-let entries = [];
-let manualType = 'expense';
-
-const balanceAmt = document.getElementById('balanceAmt');
-const totalInEl = document.getElementById('totalIn');
-const totalOutEl = document.getElementById('totalOut');
-const entryList = document.getElementById('entryList');
-const micBtn = document.getElementById('micBtn');
-const micHint = document.getElementById('micHint');
-const manualInput = document.getElementById('manualInput');
-const manualAdd = document.getElementById('manualAdd');
-const pillOut = document.getElementById('pillOut');
-const pillIn = document.getElementById('pillIn');
-
-const CATEGORY_MAP = [
-  { keys: ['khaana','khana','food','lunch','dinner','nashta','breakfast','swiggy','zomato','restaurant'], label: 'Food' },
-  { keys: ['auto','bus','train','uber','ola','petrol','diesel','travel','rickshaw','metro'], label: 'Travel' },
-  { keys: ['recharge','mobile','data','wifi','internet'], label: 'Recharge' },
-  { keys: ['rent','kiraya'], label: 'Rent' },
-  { keys: ['shopping','clothes','kapde','amazon','flipkart','myntra'], label: 'Shopping' },
-  { keys: ['dawai','medicine','doctor','hospital'], label: 'Medical' },
-  { keys: ['chai','coffee','tea'], label: 'Chai/Coffee' },
-  { keys: ['grocery','kirana','sabzi','vegetables'], label: 'Grocery' },
-  { keys: ['salary','income','kamaya','freelance','bonus'], label: 'Salary' },
-  { keys: ['course','book','kitab','study','coaching','fee'], label: 'Study' },
-];
-
-const INCOME_WORDS = ['mila','mile','mili','salary','income','kamaya','credit','jama','received','receive','aaya','aayi','bonus','mile the'];
-
-function loadEntries(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    entries = raw ? JSON.parse(raw) : [];
-  }catch(e){
-    entries = [];
-  }
-  render();
-}
-
-function saveEntries(){
-  try{
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  }catch(err){
-    console.error('save failed', err);
-  }
-}
-
-function detectCategory(text){
-  const lower = text.toLowerCase();
-  for(const c of CATEGORY_MAP){
-    if(c.keys.some(k=>lower.includes(k))) return c.label;
-  }
-  return 'Other';
-}
-
-function detectType(text){
-  const lower = text.toLowerCase();
-  return INCOME_WORDS.some(w=>lower.includes(w)) ? 'income' : 'expense';
-}
-
-const NUMBER_WORDS = {
-  ek:1, one:1, do:2, two:2, teen:3, three:3, chaar:4, char:4, four:4,
-  paanch:5, panch:5, five:5, chhe:6, che:6, six:6, saat:7, seven:7,
-  aath:8, eight:8, nau:9, nine:9, das:10, dus:10, ten:10,
-  gyarah:11, eleven:11, barah:12, twelve:12, terah:13, thirteen:13,
-  chaudah:14, fourteen:14, pandrah:15, fifteen:15, solah:16, sixteen:16,
-  satrah:17, seventeen:17, atharah:18, eighteen:18, unnees:19, nineteen:19,
-  bees:20, twenty:20, tees:30, thirty:30, chalis:40, forty:40,
-  pachas:50, fifty:50, saath:60, sixty:60, sattar:70, seventy:70,
-  assi:80, eighty:80, nabbe:90, ninety:90
-};
-const MULTIPLIER_WORDS = {
-  sau:100, hundred:100,
-  hazaar:1000, hazar:1000, hajar:1000, hazzar:1000, hazaaron:1000,
-  thousand:1000, k:1000,
-  lakh:100000, lac:100000, lack:100000
-};
-
-function wordsToNumber(text){
-  const tokens = text.toLowerCase().replace(/[^a-z0-9.\s]/g,' ').split(/\s+/).filter(Boolean);
-  let total = 0, current = 0, found = false;
-  for(const tok of tokens){
-    if(/^\d+(\.\d+)?$/.test(tok)){
-      current += parseFloat(tok);
-      found = true;
-    } else if(tok in NUMBER_WORDS){
-      current += NUMBER_WORDS[tok];
-      found = true;
-    } else if(tok in MULTIPLIER_WORDS){
-      if(current === 0) current = 1;
-      current *= MULTIPLIER_WORDS[tok];
-      total += current;
-      current = 0;
-      found = true;
-    }
-  }
-  total += current;
-  return found ? total : null;
-}
-
-function extractAmount(text){
-  return wordsToNumber(text);
-}
-
-function addEntry(rawText, forcedType, source){
-  const amount = extractAmount(rawText);
-  if(!amount){
-    micHint.textContent = 'Amount samajh nahi aaya. Suna: "' + rawText + '" — number bolo, jaise "200 khaana"';
-    micHint.classList.add('err');
-    return;
-  }
-  const type = forcedType || detectType(rawText);
-  const category = detectCategory(rawText);
-  entries.unshift({
-    id: Date.now(),
-    amount, type, category,
-    raw: rawText,
-    source: source || 'manual',
-    time: new Date().toISOString()
-  });
-  saveEntries();
-  render();
-  micHint.classList.remove('err');
-  micHint.textContent = 'Tap and say: "200 khaana" or "5000 salary mila"';
-}
-
-function deleteEntry(id){
-  entries = entries.filter(e=>e.id!==id);
-  saveEntries();
-  render();
-}
-
-function formatTime(iso){
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) + ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-}
-
-function render(){
-  let totalIn=0, totalOut=0;
-  entries.forEach(e=>{
-    if(e.type==='income') totalIn += e.amount;
-    else totalOut += e.amount;
-  });
-  const balance = totalIn - totalOut;
-  balanceAmt.textContent = '₹' + balance.toLocaleString('en-IN');
-  totalInEl.textContent = totalIn.toLocaleString('en-IN');
-  totalOutEl.textContent = totalOut.toLocaleString('en-IN');
-
-  if(entries.length===0){
-    entryList.innerHTML = '<div class="empty">Koi entry nahi hai abhi — bol ke ya type karke pehli entry daalo.</div>';
-    return;
-  }
-
-  entryList.innerHTML = entries.map(e=>`
-    <div class="entry-wrap">
-      <div class="entry" data-id="${e.id}">
-        <div class="left">
-          <div class="cat">${e.category}</div>
-          <div class="time">${formatTime(e.time)}</div>
-        </div>
-        <div class="amt ${e.type==='income'?'in':'out'}">${e.type==='income'?'+':'-'}₹${e.amount.toLocaleString('en-IN')}</div>
-        <button class="del" data-id="${e.id}" aria-label="Delete">✕</button>
-      </div>
-      <div class="detail" id="detail-${e.id}">
-        <div><strong>Added:</strong> ${e.source === 'voice' ? 'Voice se' : 'Manually'}</div>
-        ${e.source === 'voice' ? `<div><strong>Bola tha:</strong> "${e.raw}"</div>` : `<div><strong>Type kiya tha:</strong> "${e.raw}"</div>`}
-      </div>
-    </div>
-  `).join('');
-
-  entryList.querySelectorAll('.entry').forEach(row=>{
-    row.addEventListener('click', (ev)=>{
-      if(ev.target.classList.contains('del')) return;
-      const id = row.dataset.id;
-      const detail = document.getElementById('detail-'+id);
-      detail.classList.toggle('open');
-    });
-  });
-
-  entryList.querySelectorAll('.del').forEach(btn=>{
-    btn.addEventListener('click', ()=> deleteEntry(Number(btn.dataset.id)));
-  });
-}
-
-// Manual entry
-pillOut.addEventListener('click', ()=>{
-  manualType='expense';
-  pillOut.classList.add('active-out');
-  pillIn.classList.remove('active-in');
-});
-pillIn.addEventListener('click', ()=>{
-  manualType='income';
-  pillIn.classList.add('active-in');
-  pillOut.classList.remove('active-out');
-});
-manualAdd.addEventListener('click', ()=>{
-  const text = manualInput.value.trim();
-  if(!text) return;
-  addEntry(text, manualType, 'manual');
-  manualInput.value='';
-});
-manualInput.addEventListener('keydown', e=>{
-  if(e.key==='Enter') manualAdd.click();
-});
-
-// Voice recognition
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let listening = false;
-
-if(SpeechRecognition){
-  recognition = new SpeechRecognition();
-  recognition.lang = 'en-IN';
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  recognition.onstart = ()=>{
-    listening = true;
-    micBtn.classList.add('listening');
-    micHint.classList.remove('err');
-    micHint.textContent = 'Sun raha hoon... bolo';
-  };
-  recognition.onend = ()=>{
-    listening = false;
-    micBtn.classList.remove('listening');
-  };
-  recognition.onerror = (e)=>{
-    listening = false;
-    micBtn.classList.remove('listening');
-    micHint.classList.add('err');
-    if(e.error === 'not-allowed' || e.error === 'permission-denied'){
-      micHint.textContent = 'Mic permission nahi mili — neeche type karke add karo';
-    } else {
-      micHint.textContent = 'Sun nahi paya, dobara try karo';
-    }
-  };
-  recognition.onresult = (e)=>{
-    const text = e.results[0][0].transcript;
-    micHint.classList.remove('err');
-    micHint.textContent = 'Suna: "' + text + '"';
-    addEntry(text, null, 'voice');
-  };
-
-  micBtn.addEventListener('click', ()=>{
-    if(listening){ recognition.stop(); return; }
-    try{ recognition.start(); }catch(err){ /* already started */ }
-  });
-} else {
-  micHint.textContent = 'Voice is browser support nahi karta — neeche type karke add karo';
-  micBtn.style.opacity = '0.4';
-  micBtn.style.cursor = 'not-allowed';
-}
-
-loadEntries();
+const K='khata:v2',$=s=>document.querySelector(s),td=()=>new Date().toISOString().slice(0,10),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'₹'+Math.abs(n).toLocaleString('en-IN'),fd=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
+const L={hi:{c:'Customers',s:'Suppliers',x:'Cash Book',get:'Tujhe milna hai',give:'Tujhe dena hai',gave:'Maine diya',got:'Maine liya',srch:'Naam ya number khoj...',all:'Sab',od:'Overdue',np:'+ Party',nil:'Abhi kuch nahi hai. Neeche se pehli entry daalo.',bal:'Balance',in:'Aaya',out:'Gaya',spend:'Kharcha',save:'Save',del:'Delete',rem:'WhatsApp yaad dilao',st:'Statement',ed:'Edit',set:'Settings'},
+en:{c:'Customers',s:'Suppliers',x:'Cash Book',get:"You'll get",give:"You'll give",gave:'You gave',got:'You got',srch:'Search name or number...',all:'All',od:'Overdue',np:'+ Party',nil:'Nothing here yet. Add your first entry below.',bal:'Balance',in:'In',out:'Out',spend:'Expense',save:'Save',del:'Delete',rem:'WhatsApp reminder',st:'Statement',ed:'Edit',set:'Settings'}};
+const t=k=>(L[db.lang]||L.hi)[k]||k;
+let db,S={v:'home',tab:'c',pid:null,q:'',f:'all',sh:null,lock:false};
+function load(){try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!db){db={books:[{n:'Shop',p:[],tx:[],cash:[]}],bi:0,lang:'hi',dark:null,pin:''};
+try{const o=JSON.parse(localStorage.getItem('khata:entries')||'[]');db.books[0].cash=o.map(e=>({id:uid()+e.id,d:e.type==='income'?'i':'o',a:e.amount,n:e.raw||'',cat:e.category||'Other',dt:(e.time||'').slice(0,10)||td()}))}catch(e){}save()}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('Save nahi hua — storage full?')}};
+const B=()=>db.books[db.bi],bal=p=>B().tx.filter(x=>x.c===p.id).reduce((s,x)=>s+(x.d==='g'?x.a:-x.a),0);
+const od=p=>bal(p)>0&&B().tx.some(x=>x.c===p.id&&x.d==='g'&&x.du&&x.du<td());
+let tt;function toast(m,u){const e=$('#toast');e.innerHTML=esc(m)+(u?'<u data-a="undo">Undo</u>':'');e.style.display='block';S.undo=u;clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',5000)}
+/* ---------- voice / parsing ---------- */
+const NW={ek:1,one:1,do:2,two:2,teen:3,three:3,char:4,chaar:4,four:4,panch:5,paanch:5,five:5,chhe:6,six:6,saat:7,seven:7,aath:8,eight:8,nau:9,nine:9,das:10,dus:10,ten:10,gyarah:11,barah:12,terah:13,chaudah:14,pandrah:15,solah:16,satrah:17,atharah:18,unnees:19,bees:20,twenty:20,pachees:25,tees:30,thirty:30,chalis:40,forty:40,pachas:50,fifty:50,saath:60,sixty:60,sattar:70,assi:80,nabbe:90};
+const MW={sau:100,hundred:100,hazaar:1000,hazar:1000,hajar:1000,thousand:1000,k:1000,lakh:100000,lac:100000};
+function parseNum(x){const tk=x.toLowerCase().replace(/(\d),(\d)/g,'$1$2').replace(/[^a-z0-9.\s]/g,' ').split(/\s+/).filter(Boolean),runs=[];let r=null;
+const end=()=>{if(r){runs.push({v:r.tot+r.cur,d:r.d});r=null}};
+tk.forEach((w,i)=>{const dg=/^\d+(\.\d+)?$/.test(w),nw=w in NW&&!(w==='do'&&tk[i-1]==='de'),mw=w in MW;
+if(!(dg||nw||mw))return end();r=r||{tot:0,cur:0,d:false};
+if(dg){r.cur+=parseFloat(w);r.d=true}else if(nw)r.cur+=NW[w];else{if(!r.cur)r.cur=1;r.tot+=r.cur*MW[w];r.cur=0}});end();
+const p=runs.filter(a=>a.d);const pick=(p.length?p:runs).sort((a,b)=>b.v-a.v)[0];return pick&&pick.v>0?pick.v:null}
+const GV='diye diya de dena gave udhaar udhar dediye'.split(' '),GT='mile mila mili liye liya aaye aaya received jama wapas got'.split(' '),INC=GT.concat(['salary','income','kamaya','credit','bonus']);
+const STOP=new Set('ko se ne ka ki ke rupaye rupee rupees rs rupay hai aur the for from to of paise'.split(' ').concat(GV,GT));
+const CAT=[['Food','khaana khana food lunch dinner nashta swiggy zomato'],['Travel','auto bus train uber ola petrol diesel metro'],['Recharge','recharge mobile wifi internet'],['Rent','rent kiraya'],['Shopping','shopping kapde amazon flipkart'],['Medical','dawai medicine doctor'],['Chai/Coffee','chai coffee tea'],['Grocery','grocery kirana sabzi'],['Salary','salary income kamaya bonus'],['Study','course book kitab coaching fee']];
+const cat=x=>{x=x.toLowerCase();const c=CAT.find(c=>c[1].split(' ').some(k=>x.includes(k)));return c?c[0]:'Other'};
+function vo(x){const a=parseNum(x);if(!a)return toast('Amount samajh nahi aaya: "'+x+'"');
+const w=x.toLowerCase().split(/\s+/),gv=w.some(k=>GV.includes(k)),gt=w.some(k=>GT.includes(k));
+if(S.v==='home'&&S.tab==='x'){const d=w.some(k=>INC.includes(k))?'i':'o';B().cash.push({id:uid(),d,a,n:x,cat:cat(x),dt:td()});save();R();return toast((d==='i'?'+':'-')+fmt(a)+' · '+cat(x))}
+const guess=w.filter(k=>!STOP.has(k)&&!(k in NW)&&!(k in MW)&&!/\d/.test(k)).join(' ').trim();
+let p=guess&&B().p.filter(q=>q.n.toLowerCase().includes(guess)||guess.includes(q.n.toLowerCase().split(' ')[0]))[0];
+if(!p&&S.v==='party')p=B().p.find(q=>q.id===S.pid);
+if(!p&&guess){if(!confirm('Naya party "'+guess+'" banau?'))return;p={id:uid(),n:guess.replace(/\b\w/g,c=>c.toUpperCase()),ph:'',t:S.tab==='s'?'s':'c'};B().p.push(p)}
+if(!p)return toast('Naam nahi mila. Bolo: "Ramesh ko 500 diye"');
+if(!gv&&!gt){S.pid=p.id;S.v='party';S.sh={k:'ent',m:'tx',d:'g',a,n:x,dt:td()};return R()}
+const e={id:uid(),c:p.id,d:gv?'g':'t',a,n:'',dt:td()};B().tx.push(e);save();R();toast(p.n+': '+(gv?'-':'+')+fmt(a),()=>{B().tx=B().tx.filter(z=>z.id!==e.id);save();R()})}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;
+function mic(){if(!SR)return toast('Is browser mein voice nahi chalta (Chrome use karo)');
+if(rec){rec.stop();return}rec=new SR();rec.lang='en-IN';rec.interimResults=false;
+rec.onstart=()=>document.querySelectorAll('.mic').forEach(m=>m.classList.add('on'));
+rec.onend=rec.onerror=()=>{document.querySelectorAll('.mic').forEach(m=>m.classList.remove('on'));rec=null};
+rec.onresult=e=>vo(e.results[0][0].transcript);try{rec.start()}catch(e){rec=null}}
+/* ---------- views ---------- */
+function home(){const b=B();let g=0,v=0;b.p.forEach(p=>{const x=bal(p);x>0?g+=x:v-=x});
+let ci=0,co=0;b.cash.forEach(e=>e.d==='i'?ci+=e.a:co+=e.a);const x=S.tab==='x';
+return `<div class=top><div class=brand>KH<b>A</b>TA</div><button class=ic data-a=set>${esc(b.n)} ⚙</button></div>
+<div class=sum>${x?`<div><small>${t('in')}</small><big class=g>${fmt(ci)}</big></div><div><small>${t('out')}</small><big class=r>${fmt(co)}</big></div><div><small>${t('bal')}</small><big class="${ci>=co?'g':'r'}">${ci<co?'-':''}${fmt(ci-co)}</big></div>`:`<div><small>${t('get')}</small><big class=g>${fmt(g)}</big></div><div><small>${t('give')}</small><big class=r>${fmt(v)}</big></div>`}</div>
+<div class=tabs>${['c','s','x'].map(k=>`<button class="${S.tab===k?'on':''}" data-a=tab data-k=${k}>${t(k)}</button>`).join('')}</div>
+${x?'':`<div class=bar><input id=q placeholder="${t('srch')}" value="${esc(S.q)}"><button class="chip ${S.f==='all'?'on':''}" data-a=flt data-k=all>${t('all')}</button><button class="chip ${S.f==='od'?'on':''}" data-a=flt data-k=od>${t('od')}</button></div>`}
+<div id=list>${list()}</div>
+<div class=fab>${x?`<button class="btn br" data-a=cnew data-d=o>− ${t('spend')}</button><button class=mic data-a=mic>🎙</button><button class="btn bg" data-a=cnew data-d=i>+ ${t('in')}</button>`:`<button class="btn bi" data-a=newp>${t('np')}</button><button class=mic data-a=mic>🎙</button>`}</div>`}
+function list(){const b=B();if(S.tab==='x'){const c=[...b.cash].sort((a,z)=>z.dt.localeCompare(a.dt)||z.id.localeCompare(a.id));
+return c.length?c.map(e=>`<div class=row data-a=edc data-id="${e.id}"><div><b>${esc(e.cat)}</b><div class=s>${fd(e.dt)} ${esc(e.n)}</div></div><b class="${e.d==='i'?'g':'r'}">${e.d==='i'?'+':'-'}${fmt(e.a)}</b></div>`).join(''):`<div class=empty>${t('nil')}</div>`}
+const q=S.q.toLowerCase(),ps=b.p.filter(p=>p.t===S.tab&&(p.n.toLowerCase().includes(q)||(p.ph||'').includes(q))&&(S.f==='all'||od(p))).sort((a,z)=>Math.abs(bal(z))-Math.abs(bal(a)));
+return ps.length?ps.map(p=>{const x=bal(p),l=b.tx.filter(y=>y.c===p.id).map(y=>y.dt).sort().pop();
+return `<div class=row data-a=open data-id="${p.id}"><div><b>${esc(p.n)}</b>${od(p)?`<span class=badge>${t('od')}</span>`:''}<div class=s>${l?fd(l):esc(p.ph||'—')}</div></div><div style=text-align:right><b class="${x>0?'g':x<0?'r':''}">${fmt(x)}</b><div class=s>${x>0?t('get'):x<0?t('give'):'✓'}</div></div></div>`}).join(''):`<div class=empty>${t('nil')}</div>`}
+function party(){const p=B().p.find(x=>x.id===S.pid);if(!p){S.v='home';return home()}const b=bal(p);let r=0;
+const tx=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)||a.id.localeCompare(z.id)).map(x=>({...x,r:(r+=x.d==='g'?x.a:-x.a)})).reverse();
+return `<div class=top><button class=ic data-a=back>←</button><b>${esc(p.n)}</b><button class=ic data-a=editp>${t('ed')}</button></div>
+<div class=hd><small class=s>${b>0?t('get'):b<0?t('give'):t('bal')}</small><big class="${b>0?'g':b<0?'r':''}">${fmt(b)}</big>
+<div class=acts>${b>0&&p.ph?`<button class=chip data-a=rem>${t('rem')}</button>`:''}<button class=chip data-a=stmt>${t('st')}</button></div></div>
+${tx.length?tx.map(x=>`<div class=row data-a=edt data-id="${x.id}"><div><b class="${x.d==='g'?'r':'g'}">${x.d==='g'?'−':'+'}${fmt(x.a)}</b>${x.du&&x.d==='g'?`<span class=badge style="${x.du<td()&&b>0?'':'background:var(--is)'}">due ${fd(x.du)}</span>`:''}<div class=s>${fd(x.dt)} ${esc(x.n)}</div></div><div class=s>Bal ${fmt(x.r)}</div></div>`).join(''):`<div class=empty>${t('nil')}</div>`}
+<div class=fab><button class="btn br" data-a=ent data-d=g>${t('gave')}</button><button class=mic data-a=mic>🎙</button><button class="btn bg" data-a=ent data-d=t>${t('got')}</button></div>`}
+function sheet(){const h=S.sh,f=(id,l,v,ty='text',ex='')=>`<label>${l}</label><input id=f_${id} type=${ty} value="${esc(v??'')}" ${ex}>`;
+let body='';
+if(h.k==='ent'){const cs=h.m==='cash';body=`<b>${cs?t('x'):t('c')+' / '+t('s')}</b><label>Type</label><select id=f_d>${cs?`<option value=o ${h.d==='o'?'selected':''}>${t('out')}</option><option value=i ${h.d==='i'?'selected':''}>${t('in')}</option>`:`<option value=g ${h.d==='g'?'selected':''}>${t('gave')}</option><option value=t ${h.d==='t'?'selected':''}>${t('got')}</option>`}</select>
+${f('a','Amount (₹)',h.a,'number','inputmode=decimal')}${f('n','Note',h.n)}<div class=two><div>${f('dt','Date',h.dt||td(),'date')}</div>${cs?'':`<div>${f('du','Due date (optional)',h.du,'date')}</div>`}</div>
+<div class=acts><button class="btn bi" data-a=sv>${t('save')}</button>${h.id?`<button class="btn br" data-a=dl>${t('del')}</button>`:''}</div>`}
+if(h.k==='par')body=`<b>Party</b><label>Type</label><select id=f_t><option value=c ${h.t==='c'?'selected':''}>${t('c')}</option><option value=s ${h.t==='s'?'selected':''}>${t('s')}</option></select>${f('n','Naam',h.n)}${f('ph','Phone (WhatsApp ke liye)',h.ph,'tel')}
+<div class=acts><button class="btn bi" data-a=svp>${t('save')}</button>${h.id?`<button class="btn br" data-a=dlp>${t('del')}</button>`:''}</div>`;
+if(h.k==='set')body=`<b>${t('set')}</b><label>Books</label>${db.books.map((k,i)=>`<div class=row data-a=book data-i=${i}><span>${esc(k.n)}</span><span>${i===db.bi?'✓':''}</span></div>`).join('')}
+<div class=acts><button class=chip data-a=nbook>+ Naya book</button><button class=chip data-a=rbook>Rename</button></div>
+<label>Display</label><div class=acts><button class=chip data-a=lang>${db.lang==='hi'?'हिंदी → English':'English → हिंदी'}</button><button class=chip data-a=dark>🌓 Dark / Light</button></div>
+<label>Data</label><div class=acts><button class=chip data-a=bak>Backup (JSON)</button><button class=chip data-a=res>Restore</button><button class=chip data-a=csv>Export CSV</button></div>
+<label>Security</label><div class=acts><button class=chip data-a=pin>${db.pin?'PIN badlo / hatao':'PIN lagao'}</button></div>
+<p class=s>Data sirf is browser mein hai. Browser data clear karne se pehle Backup le lo.</p>`;
+return `<div class=bk data-a=cls><div class=box>${body}</div></div>`}
+function R(){const d=db.dark??matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.t=d?'dark':'light';
+if(S.lock){$('#app').innerHTML=`<div class=hd style="padding-top:80px"><div class=brand>KH<b>A</b>TA</div><p>PIN daalo</p><input id=pn type=password inputmode=numeric style="max-width:160px;text-align:center"><div class=acts><button class="btn bi" style="flex:none;width:160px" data-a=unlock>Open</button></div></div>`;return}
+$('#app').innerHTML=S.v==='home'?home():party();$('#sh').innerHTML=S.sh?sheet():''}
+/* ---------- actions ---------- */
+const val=id=>($('#f_'+id)||{}).value,hash=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return String(h)};
+const dl=(n,x,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:m}));a.download=n;a.click()};
+const rm=(arr,id)=>{const i=arr.findIndex(z=>z.id===id),it=arr.splice(i,1)[0];save();S.sh=null;R();toast('Delete hua',()=>{arr.splice(i,0,it);save();R()})};
+const A={
+tab:e=>{S.tab=e.k;S.f='all';S.q='';R()},flt:e=>{S.f=e.k;R()},open:e=>{S.pid=e.id;S.v='party';R()},back:()=>{S.v='home';R()},
+mic,cls:(e,ev)=>{if(ev.target.classList.contains('bk')){S.sh=null;R()}},undo:()=>{S.undo&&S.undo();$('#toast').style.display='none'},
+newp:()=>{S.sh={k:'par',t:S.tab==='s'?'s':'c'};R()},editp:()=>{const p=B().p.find(x=>x.id===S.pid);S.sh={k:'par',id:p.id,...p};R()},
+svp:()=>{const n=val('n').trim();if(!n)return toast('Naam daalo');const o={n,ph:val('ph').trim(),t:val('t')};
+if(S.sh.id)Object.assign(B().p.find(x=>x.id===S.sh.id),o);else B().p.push({id:uid(),...o});save();S.sh=null;S.tab=o.t;R()},
+dlp:()=>{if(!confirm('Party aur uski saari entries delete karein?'))return;const id=S.sh.id;B().p=B().p.filter(x=>x.id!==id);B().tx=B().tx.filter(x=>x.c!==id);save();S.sh=null;S.v='home';R()},
+ent:e=>{S.sh={k:'ent',m:'tx',d:e.d};R()},cnew:e=>{S.sh={k:'ent',m:'cash',d:e.d};R()},
+edt:e=>{S.sh={k:'ent',m:'tx',...B().tx.find(x=>x.id===e.id)};R()},edc:e=>{S.sh={k:'ent',m:'cash',...B().cash.find(x=>x.id===e.id)};R()},
+sv:()=>{const a=parseFloat(val('a'));if(!(a>0))return toast('Sahi amount daalo');const h=S.sh,o={d:val('d'),a,n:val('n').trim(),dt:val('dt')||td()};
+if(h.m==='cash'){o.cat=cat(o.n)==='Other'&&h.cat?h.cat:cat(o.n);h.id?Object.assign(B().cash.find(x=>x.id===h.id),o):B().cash.push({id:uid(),...o})}
+else{o.du=val('du')||'';h.id?Object.assign(B().tx.find(x=>x.id===h.id),o):B().tx.push({id:uid(),c:S.pid,...o})}save();S.sh=null;R()},
+dl:()=>rm(S.sh.m==='cash'?B().cash:B().tx,S.sh.id),
+rem:()=>{const p=B().p.find(x=>x.id===S.pid);let n=p.ph.replace(/\D/g,'');if(n.length===10)n='91'+n;
+open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai. Kripya jaldi bhej dein. Dhanyawad 🙏`),'_blank')},
+stmt:()=>{const p=B().p.find(x=>x.id===S.pid);let r=0;const rows=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)).map(x=>`<tr><td>${fd(x.dt)}</td><td>${esc(x.n)}</td><td>${x.d==='g'?fmt(x.a):''}</td><td>${x.d==='t'?fmt(x.a):''}</td><td>${fmt(r+=x.d==='g'?x.a:-x.a)}</td></tr>`).join('');
+$('#pa').innerHTML=`<h2>${esc(B().n)} — ${esc(p.n)}</h2><p>${fd(td())}</p><table><tr><th>Date</th><th>Note</th><th>${t('gave')}</th><th>${t('got')}</th><th>Balance</th></tr>${rows}</table><h3>${bal(p)>=0?t('get'):t('give')}: ${fmt(bal(p))}</h3>`;print()},
+set:()=>{S.sh={k:'set'};R()},book:e=>{db.bi=+e.i;S.sh=null;S.v='home';save();R()},
+nbook:()=>{const n=prompt('Naye book ka naam');if(n){db.books.push({n,p:[],tx:[],cash:[]});db.bi=db.books.length-1;S.sh=null;S.v='home';save();R()}},
+rbook:()=>{const n=prompt('Naya naam',B().n);if(n){B().n=n;save();R()}},
+lang:()=>{db.lang=db.lang==='hi'?'en':'hi';save();R()},dark:()=>{db.dark=!(db.dark??matchMedia('(prefers-color-scheme:dark)').matches);save();R()},
+bak:()=>dl('khata-backup-'+td()+'.json',JSON.stringify(db),'application/json'),res:()=>$('#rf').click(),
+csv:()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',b=B(),nm=id=>(b.p.find(p=>p.id===id)||{}).n;
+dl('khata-'+b.n+'-'+td()+'.csv','Type,Party,Date,Direction,Amount,Note,Due\n'+b.tx.map(x=>['party',nm(x.c),x.dt,x.d==='g'?'gave':'got',x.a,x.n,x.du].map(q).join(',')).concat(b.cash.map(x=>['cash','',x.dt,x.d==='i'?'in':'out',x.a,x.n,''].map(q).join(','))).join('\n'),'text/csv')},
+pin:()=>{const n=prompt(db.pin?'Naya PIN (khaali = PIN hatao)':'4+ digit PIN set karo');if(n===null)return;db.pin=n?hash(n):'';save();toast(n?'PIN set':'PIN hata diya');R()},
+unlock:()=>{if(hash(val('pn')||$('#pn').value)===db.pin){S.lock=false;R()}else toast('Galat PIN')}};
+document.addEventListener('click',ev=>{const e=ev.target.closest('[data-a]');if(!e)return;const f=A[e.dataset.a];if(f){f(e.dataset,ev)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#list').innerHTML=list()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S.lock)A.unlock()});
+$('#rf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.books))throw 0;if(confirm('Abhi ka saara data is backup se replace ho jayega. Continue?')){db=d;save();S.sh=null;S.v='home';R()}}catch(x){toast('Backup file sahi nahi hai')}};r.readAsText(f);e.target.value=''});
+load();S.lock=!!db.pin;R();
 </script>
 </body>
 </html>
