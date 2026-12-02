@@ -53,6 +53,8 @@ input,select{font:inherit;padding:10px;border:1px solid var(--l);background:var(
 #pa{-webkit-print-color-adjust:exact;print-color-adjust:exact}#pa .r{color:#A93B2E}#pa .g{color:#2E6E4E}#pa .s{color:#555}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 <div id="app"></div><div id="sh"></div><div id="toast"></div><div id="pa"></div>
@@ -62,8 +64,8 @@ const K='khata:v2',$=s=>document.querySelector(s),td=()=>new Date().toISOString(
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>'₹'+Math.abs(n).toLocaleString('en-IN'),fd=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
 const nowT=()=>new Date().toTimeString().slice(0,5),ft=x=>fd(x.dt)+(x.tm?' '+x.tm:'');
-const L={hi:{c:'Customers',s:'Suppliers',x:'Cash Book',get:'Tujhe milna hai',give:'Tujhe dena hai',gave:'Maine diya',got:'Maine liya',srch:'Naam ya number khoj...',all:'Sab',od:'Overdue',np:'+ Party',nil:'Abhi kuch nahi hai. Neeche se pehli entry daalo.',bal:'Balance',in:'Aaya',out:'Gaya',spend:'Kharcha',save:'Save',del:'Delete',rem:'WhatsApp yaad dilao',st:'Statement',ed:'Edit',set:'Settings'},
-en:{c:'Customers',s:'Suppliers',x:'Cash Book',get:"You'll get",give:"You'll give",gave:'You gave',got:'You got',srch:'Search name or number...',all:'All',od:'Overdue',np:'+ Party',nil:'Nothing here yet. Add your first entry below.',bal:'Balance',in:'In',out:'Out',spend:'Expense',save:'Save',del:'Delete',rem:'WhatsApp reminder',st:'Statement',ed:'Edit',set:'Settings'}};
+const L={hi:{c:'Customers',s:'Suppliers',x:'Cash Book',get:'Tujhe milna hai',give:'Tujhe dena hai',gave:'Maine diya',got:'Maine liya',srch:'Naam ya number khoj...',all:'Sab',od:'Overdue',np:'+ Party',nil:'Abhi kuch nahi hai. Neeche se pehli entry daalo.',bal:'Balance',in:'Aaya',out:'Gaya',spend:'Kharcha',save:'Save',del:'Delete',rem:'📎 WhatsApp + PDF',st:'Statement',ed:'Edit',set:'Settings'},
+en:{c:'Customers',s:'Suppliers',x:'Cash Book',get:"You'll get",give:"You'll give",gave:'You gave',got:'You got',srch:'Search name or number...',all:'All',od:'Overdue',np:'+ Party',nil:'Nothing here yet. Add your first entry below.',bal:'Balance',in:'In',out:'Out',spend:'Expense',save:'Save',del:'Delete',rem:'📎 WhatsApp + PDF',st:'Statement',ed:'Edit',set:'Settings'}};
 const t=k=>(L[db.lang]||L.hi)[k]||k;
 let db,S={r:{k:'m0',f:'',t:'',pid:null},v:'home',tab:'c',pid:null,q:'',f:'all',sh:null,lock:false};
 function load(){try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
@@ -120,7 +122,7 @@ function party(){const p=B().p.find(x=>x.id===S.pid);if(!p){S.v='home';return ho
 const tx=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)||a.id.localeCompare(z.id)).map(x=>({...x,r:(r+=x.d==='g'?x.a:-x.a)})).reverse();
 return `<div class=top><button class=ic data-a=back>←</button><b>${esc(p.n)}</b><button class=ic data-a=editp>${t('ed')}</button></div>
 <div class=hd><small class=s>${b>0?t('get'):b<0?t('give'):t('bal')}</small><big class="${b>0?'g':b<0?'r':''}">${fmt(b)}</big>
-<div class=acts><button class=chip data-a=rep>📊 Report</button>${b>0&&p.ph?`<button class=chip data-a=rem>${t('rem')}</button>`:''}<button class=chip data-a=stmt>${t('st')}</button></div></div>
+<div class=acts><button class=chip data-a=rep>📊 Report</button>${b>0?`<button class=chip data-a=rem>${t('rem')}</button>`:''}${b>0&&p.ph?`<button class=chip data-a=remt>Sirf text</button>`:''}<button class=chip data-a=stmt>${t('st')}</button></div></div>
 ${bb()}${tx.length?tx.map(x=>`<div class=row data-a=edt data-id="${x.id}"><div><b class="${x.d==='g'?'r':'g'}">${sm(x.id)}${x.d==='g'?'−':'+'}${fmt(x.a)}</b>${x.du&&x.d==='g'?`<span class=badge style="${x.du<td()&&b>0?'':'background:var(--is)'}">due ${fd(x.du)}</span>`:''}<div class=s>${ft(x)} ${esc(x.n)}</div></div><div class=s>Bal ${fmt(x.r)}</div></div>`).join(''):`<div class=empty>${t('nil')}</div>`}
 <div class=fab><button class="btn br" data-a=ent data-d=g>${t('gave')}</button><button class=mic data-a=mic>🎙</button><button class="btn bg" data-a=ent data-d=t>${t('got')}</button></div>`}
 function sheet(){const h=S.sh,f=(id,l,v,ty='text',ex='')=>`<label>${l}</label><input id=f_${id} type=${ty} value="${esc(v??'')}" ${ex}>`;
@@ -150,7 +152,36 @@ const ago=l=>{const m=Math.round((Date.now()-new Date(l.replace(' ','T')))/6e4);
 const agoS=l=>ago(l)+' · '+fd(l.slice(0,10))+(l.endsWith(' 00:00')?'':' '+l.slice(11));
 const nudge=()=>db.books.reduce((n,k)=>n+k.tx.length+k.cash.length,0)&&(!db.lb||Date.now()-db.lb>6048e5)?`<div class=bar style="background:var(--pd);align-items:center;justify-content:space-between"><span class=s>⚠ Backup ${db.lb?'7 din se purana hai':'abhi tak nahi liya'}. Data sirf is browser mein hai.</span><button class=chip data-a=bak>Backup lo</button></div>`:'';
 const upl=p=>{const u=(B().pf||{}).upi;return u?'upi://pay?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(B().n)+'&am='+bal(p).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Khata dues - '+p.n):''};
-const prh=h=>{const pf=B().pf||{};return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #1D2B3A;padding-bottom:10px;margin-bottom:12px"><div><div style="font:30px 'Special Elite',monospace;color:#1D2B3A">${esc(B().n)}</div>${pf.tg?`<div style="color:#A93B2E">${esc(pf.tg)}</div>`:''}<div style="color:#555">${esc(pf.ad||'')} ${pf.ph?'· '+esc(pf.ph):''}</div></div><div style="text-align:right"><b>${h}</b><br>${fd(td())}</div></div>`};
+const rs=n=>(n<0?'-':'')+'Rs. '+Math.abs(Math.round(n*100)/100).toLocaleString('en-IN'),sx=s=>String(s??'').replace(/[^\x20-\x7E]/g,'?');
+const NAVY=[29,43,58],RED=[169,59,46],GRN=[46,110,78],PAP=[244,240,228];
+const pl=p=>{const u=(B().pf||{}).upi;return u?location.href.split(/[?#]/)[0]+'?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(B().n)+'&am='+bal(p).toFixed(2)+'&tn='+encodeURIComponent('Dues - '+p.n):''};
+function qrImg(u){if(!window.QRCode)return null;const h=document.createElement('div');new QRCode(h,{text:u,width:220,height:220});const c=h.querySelector('canvas');return c?c.toDataURL('image/png'):null}
+function mkpdf(kind){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+const d=new J({unit:'pt',format:'a4'}),W=595,M=34,b=B(),pf=b.pf||{},st=kind==='st',p=b.p.find(x=>x.id===(st?S.pid:S.r.pid)),D=st?null:repD(),txs=st?b.tx.filter(x=>x.c===p.id):D.tx;
+const sub=st?p.n+(p.ph?'  |  '+p.ph:''):(p?p.n:'All parties')+'  |  '+(D.f<'1000'?'All time':fd(D.f))+' - '+fd(D.t);
+const sum=k=>txs.filter(x=>x.d===k).reduce((s,x)=>s+x.a,0),g=sum('g'),r=sum('t'),net=g-r,pay=st&&net>0&&pf.upi;
+if(st&&net>0&&!pf.upi)toast('Tip: Settings → Shop profile mein UPI ID daalo, PDF mein Pay button aa jayega');
+d.setFillColor(...NAVY);d.rect(14,14,W-28,82,'F');d.setFillColor(...RED);d.rect(14,96,W-28,5,'F');
+d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(24);d.text(sx(b.n),M,50);
+d.setFont('helvetica','normal');d.setFontSize(10);d.text(sx(pf.tg||''),M,66);d.text(sx([pf.ad,pf.ph].filter(Boolean).join('  |  ')),M,82);
+d.setFont('helvetica','bold');d.setFontSize(13);d.text(st?'ACCOUNT STATEMENT':'REPORT',W-M,44,{align:'right'});
+d.setFont('helvetica','normal');d.setFontSize(9);d.text(sx(sub),W-M,62,{align:'right'});d.text('Date: '+fd(td()),W-M,78,{align:'right'});
+const w=(W-2*M-20)/3;[[st?'YOU GAVE':'GAVE',g,RED],[st?'YOU RECEIVED':'GOT',r,GRN],[st?'BALANCE DUE':'NET',net,net>0?RED:GRN]].forEach((c,i)=>{const x=M+i*(w+10);
+d.setDrawColor(...NAVY);d.setLineWidth(1);d.setFillColor(...PAP);d.roundedRect(x,120,w,52,6,6,'FD');d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(8);d.text(c[0],x+10,138);d.setTextColor(...c[2]);d.setFont('helvetica','bold');d.setFontSize(15);d.text(rs(c[1]),x+10,160)});
+const sorted=[...txs].sort((a,z)=>ts(a).localeCompare(ts(z)));let run=0,head,body,cs;
+if(st||p){head=[['Date / Time','Note','Gave','Got'].concat(st?['Balance']:[])];body=sorted.map(x=>[fd(x.dt)+(x.tm?' '+x.tm:''),sx(x.n),x.d==='g'?rs(x.a):'',x.d==='t'?rs(x.a):''].concat(st?[rs(run+=x.d==='g'?x.a:-x.a)]:[]));cs={2:{halign:'right',textColor:RED},3:{halign:'right',textColor:GRN},4:{halign:'right',fontStyle:'bold'}}}
+else{const m={};txs.forEach(x=>{const a=m[x.c]=m[x.c]||[0,0];a[x.d==='g'?0:1]+=x.a});head=[['Party','Gave','Got','Net']];body=Object.keys(m).map(id=>[sx((b.p.find(z=>z.id===id)||{n:'?'}).n),rs(m[id][0]),rs(m[id][1]),rs(m[id][0]-m[id][1])]);cs={1:{halign:'right',textColor:RED},2:{halign:'right',textColor:GRN},3:{halign:'right',fontStyle:'bold'}}}
+if(!body.length)body=[head[0].map((_,i)=>i?'':'No entries in this period')];
+d.autoTable({startY:188,head,body,theme:'grid',margin:{left:M,right:M,top:40,bottom:50},styles:{fontSize:9,cellPadding:6,lineColor:[200,192,170],lineWidth:.5},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:PAP},columnStyles:cs});
+let y=d.lastAutoTable.finalY+18;if(y>680){d.addPage();y=40}
+if(!st&&!p){const c=k=>D.cs.filter(z=>z.d===k).reduce((s,z)=>s+z.a,0);d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(10);d.text('Cash Book:  In '+rs(c('i'))+'   |   Out '+rs(c('o')),M,y)}
+if(pay){const u=upl(p),url=pl(p),qr=qrImg(u);d.setDrawColor(...NAVY);d.setLineWidth(2);d.roundedRect(M,y,W-2*M,126,8,8);
+d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(9);d.text('PAYABLE AMOUNT',M+16,y+24);d.setTextColor(...RED);d.setFont('helvetica','bold');d.setFontSize(26);d.text(rs(net),M+16,y+54);
+d.setFillColor(...GRN);d.roundedRect(M+16,y+70,220,34,6,6,'F');d.setTextColor(255);d.setFontSize(11);d.text('PAY '+rs(net)+' VIA UPI',M+126,y+91,{align:'center'});d.link(M+16,y+70,220,34,{url});
+d.setTextColor(90);d.setFont('helvetica','normal');d.setFontSize(8);d.text('UPI ID: '+sx(pf.upi),M+16,y+118);
+if(qr){d.addImage(qr,'PNG',W-M-114,y+10,96,96);d.text('Scan to pay',W-M-66,y+118,{align:'center'})}}
+const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...NAVY);d.setLineWidth(1.5);d.rect(14,14,W-28,814);d.setTextColor(120);d.setFont('helvetica','normal');d.setFontSize(8);d.text('Generated with Khata  |  Page '+i+' of '+n,W/2,820,{align:'center'})}
+return{d,name:((st?'statement-'+p.n:'report')+'-'+td()).replace(/[^\w.-]+/g,'_')+'.pdf'}}
 const sm=id=>S.sel?(S.sel.includes(id)?'☑ ':'☐ '):'';
 const cids=()=>S.v==='party'?B().tx.filter(x=>x.c===S.pid):S.tab==='x'?B().cash:B().p.filter(p=>p.t===S.tab);
 const lastd=p=>B().tx.filter(x=>x.c===p.id).map(x=>x.dt).sort().pop()||'';
@@ -202,13 +233,11 @@ sv:()=>{const a=parseFloat(val('a'));if(!(a>0))return toast('Sahi amount daalo')
 if(h.m==='cash'){o.cat=cat(o.n)==='Other'&&h.cat?h.cat:cat(o.n);h.id?Object.assign(B().cash.find(x=>x.id===h.id),o):B().cash.push({id:uid(),...o})}
 else{o.du=val('du')||'';h.id?Object.assign(B().tx.find(x=>x.id===h.id),o):B().tx.push({id:uid(),c:S.pid,...o})}save();S.sh=null;R()},
 dl:()=>rm(S.sh.m==='cash'?B().cash:B().tx,S.sh.id),
-rem:()=>{const p=B().p.find(x=>x.id===S.pid);let n=p.ph.replace(/\D/g,'');if(n.length===10)n='91'+n;
-open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai. Kripya jaldi bhej dein.${upl(p)?` UPI ID: ${B().pf.upi}\nPay: ${upl(p)}`:''} Dhanyawad 🙏`),'_blank')},
-stmt:()=>{const p=B().p.find(x=>x.id===S.pid),pf=B().pf||{},b=bal(p),u=b>0?upl(p):'';let r=0;
-if(b>0&&!pf.upi)toast('Tip: Settings → Shop profile mein UPI ID daalo, PDF mein "Pay via UPI" button aa jayega');
-const rows=B().tx.filter(x=>x.c===p.id).sort((a,z)=>ts(a).localeCompare(ts(z))).map(x=>`<tr><td>${ft(x)}</td><td>${esc(x.n)}</td><td>${x.d==='g'?fmt(x.a):''}</td><td>${x.d==='t'?fmt(x.a):''}</td><td>${fmt(r+=x.d==='g'?x.a:-x.a)}</td></tr>`).join('');
-$('#pa').innerHTML=prh('ACCOUNT STATEMENT')+`<p>Party: <b>${esc(p.n)}</b> ${esc(p.ph||'')}</p><table><tr style="background:#1D2B3A;color:#fff"><th>Date</th><th>Note</th><th>${t('gave')}</th><th>${t('got')}</th><th>Balance</th></tr>${rows}</table><div style="margin-top:14px;padding:12px;border:2px solid #1D2B3A;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="color:#555">${b>0?'Payable amount':b<0?'Credit balance':'Settled'}</div><div style="font:28px 'Special Elite',monospace;color:${b>0?'#A93B2E':'#2E6E4E'}">${fmt(b)}</div>${u?`<a href="${u}" style="display:inline-block;margin-top:8px;background:#2E6E4E;color:#fff;padding:9px 16px;text-decoration:none;border-radius:4px;font-weight:bold">Pay ${fmt(b)} via UPI</a><div style="color:#555;margin-top:4px">UPI ID: ${esc(pf.upi)}</div>`:''}</div>${u?'<div id=qr></div>':''}</div><p style="color:#777;text-align:center;margin-top:18px">Made with Khata</p>`;
-if(u&&window.QRCode)new QRCode($('#qr'),{text:u,width:110,height:110});setTimeout(print,300)},
+rem:async()=>{const p=B().p.find(x=>x.id===S.pid),pu=pl(p),msg=`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai.${pu?' Pay karne ke liye: '+pu:''} Dhanyawad 🙏`,r=mkpdf('st');
+if(r){const f=new File([r.d.output('blob')],r.name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:msg});return}catch(e){if(e.name==='AbortError')return}}r.d.save(r.name);toast('PDF download ho gaya, WhatsApp mein attach kar dena')}
+let n=(p.ph||'').replace(/\D/g,'');if(n.length===10)n='91'+n;open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank')},
+remt:()=>{const p=B().p.find(x=>x.id===S.pid),pu=pl(p);let n=p.ph.replace(/\D/g,'');if(n.length===10)n='91'+n;open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai.${pu?' Pay karne ke liye: '+pu:''} Dhanyawad 🙏`),'_blank')},
+stmt:()=>{const r=mkpdf('st');r?r.d.save(r.name):toast('PDF library load nahi hui (internet check karo)')},
 prof:()=>{S.sh={k:'prof',...(B().pf||{})};R()},svpf:()=>{B().pf={upi:val('upi').trim(),tg:val('tg').trim(),ad:val('ad').trim(),ph:val('ph').trim()};save();S.sh=null;R();toast('Profile save hua')},
 set:()=>{S.sh={k:'set'};R()},book:e=>{db.bi=+e.i;S.sh=null;S.v='home';save();R()},
 nbook:()=>{const n=prompt('Naye book ka naam');if(n){db.books.push({n,p:[],tx:[],cash:[]});db.bi=db.books.length-1;S.sh=null;S.v='home';save();R()}},
@@ -226,14 +255,18 @@ seld:()=>{const n=S.sel.length,ids=S.sel,sn=JSON.stringify(db),b=B();if(!n||!con
 if(S.v==='party')b.tx=b.tx.filter(x=>!ids.includes(x.id));else if(S.tab==='x')b.cash=b.cash.filter(x=>!ids.includes(x.id));else{b.p=b.p.filter(x=>!ids.includes(x.id));b.tx=b.tx.filter(x=>!ids.includes(x.c))}
 save();S.sel=null;R();toast(n+' delete hue',()=>{db=JSON.parse(sn);save();R()})},
 rep:()=>{S.r.pid=S.v==='party'?S.pid:null;S.v='rep';S.sel=null;R()},
-rprint:()=>{$('#pa').innerHTML=prh('REPORT')+repH();print()},
+rprint:()=>{const r=mkpdf('rp');r?r.d.save(r.name):toast('PDF library load nahi hui (internet check karo)')},
 rcsv:()=>{const d=repD(),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',nm=id=>(B().p.find(p=>p.id===id)||{}).n;dl('report-'+d.t+'.csv','Type,Party,Date,Time,Direction,Amount,Note\n'+d.tx.map(x=>['party',nm(x.c),x.dt,x.tm,x.d==='g'?'gave':'got',x.a,x.n].map(q).join(',')).concat(d.cs.map(x=>['cash','',x.dt,x.tm,x.d==='i'?'in':'out',x.a,x.n].map(q).join(','))).join('\n'),'text/csv')},
 ai:()=>{S.sh={k:'ai'};R()},ask:()=>{const x=$('#ai_q').value.trim();if(x)A.askt(x)},askt:(x,v)=>{S.sh={k:'ai',q:x};const o=ask(x);S.sh={k:'ai',q:x,o};R();v&&say(o)}});
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-a]');if(!e)return;if(S.sel&&e.dataset.id&&['open','edt','edc'].includes(e.dataset.a)){const i=S.sel.indexOf(e.dataset.id);i<0?S.sel.push(e.dataset.id):S.sel.splice(i,1);return R()}const f=A[e.dataset.a];if(f){f(e.dataset,ev)}});
 document.addEventListener('input',e=>{const i=e.target.id;if(i&&i.startsWith('r_')){const k=i.slice(2);if(k==='p')S.r.pid=e.target.value||null;else S.r[k]=e.target.value;return R()}if(e.target.id==='q'){S.q=e.target.value;$('#list').innerHTML=list()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ai_q')A.ask();if(e.key==='Enter'&&S.lock)A.unlock()});
 $('#rf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.books))throw 0;if(confirm('Abhi ka saara data is backup se replace ho jayega. Continue?')){db=d;save();S.sh=null;S.v='home';R()}}catch(x){toast('Backup file sahi nahi hai')}};r.readAsText(f);e.target.value=''});
-load();S.lock=!!db.pin;R();
+const Q=new URLSearchParams(location.search);
+if(Q.get('pa')){const pa=Q.get('pa'),pn=Q.get('pn')||'',am=parseFloat(Q.get('am'))||0,tn=Q.get('tn')||'',u='upi://pay?pa='+encodeURIComponent(pa)+'&pn='+encodeURIComponent(pn)+(am?'&am='+am.toFixed(2):'')+'&cu=INR&tn='+encodeURIComponent(tn);
+document.documentElement.dataset.t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+$('#app').innerHTML=`<div class=hd style="padding-top:60px"><div class=brand>${esc(pn)}</div><p class=s>${esc(tn)}</p><big>₹${am.toLocaleString('en-IN')}</big><div class=acts><a class="btn bg" style="flex:none;padding:14px 26px;text-decoration:none;display:inline-block" href="${esc(u)}">Pay via UPI</a></div><p class=s>UPI ID: <b>${esc(pa)}</b><br>Button na khule toh is ID par pay karo.</p></div>`;setTimeout(()=>{location.href=u},500)}
+else{load();S.lock=!!db.pin;R()}
 </script>
 </body>
 </html>
