@@ -50,7 +50,9 @@ input,select{font:inherit;padding:10px;border:1px solid var(--l);background:var(
 #pa table{width:100%;border-collapse:collapse}#pa td,#pa th{border-bottom:1px solid #ccc;padding:5px;text-align:left}
 @media print{body>*:not(#pa){display:none!important}#pa{display:block!important}}
 #rb td,#rb th{padding:5px 3px;border-bottom:1px dotted var(--l);text-align:left}
+#pa{-webkit-print-color-adjust:exact;print-color-adjust:exact}#pa .r{color:#A93B2E}#pa .g{color:#2E6E4E}#pa .s{color:#555}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div id="app"></div><div id="sh"></div><div id="toast"></div><div id="pa"></div>
@@ -90,7 +92,7 @@ if(S.v==='home'&&S.tab==='x'){const d=w.some(k=>INC.includes(k))?'i':'o';B().cas
 const guess=w.filter(k=>!STOP.has(k)&&!(k in NW)&&!(k in MW)&&!/\d/.test(k)).join(' ').trim();
 let p=guess&&B().p.filter(q=>q.n.toLowerCase().includes(guess)||guess.includes(q.n.toLowerCase().split(' ')[0]))[0];
 if(!p&&S.v==='party')p=B().p.find(q=>q.id===S.pid);
-if(!p&&guess){if(!confirm('Naya party "'+guess+'" banau?'))return;p={id:uid(),n:guess.replace(/\b\w/g,c=>c.toUpperCase()),ph:'',t:S.tab==='s'?'s':'c'};B().p.push(p)}
+if(!p&&guess){if(!confirm('Naya party "'+guess+'" banau?'))return;p={id:uid(),ct:td()+' '+nowT(),n:guess.replace(/\b\w/g,c=>c.toUpperCase()),ph:'',t:S.tab==='s'?'s':'c'};B().p.push(p)}
 if(!p)return toast('Naam nahi mila. Bolo: "Ramesh ko 500 diye"');
 if(!gv&&!gt){S.pid=p.id;S.v='party';S.sh={k:'ent',m:'tx',d:'g',a,n:x,dt:td()};return R()}
 const e={id:uid(),c:p.id,d:gv?'g':'t',a,n:'',dt:td(),tm:nowT()};B().tx.push(e);save();R();toast(p.n+': '+(gv?'-':'+')+fmt(a),()=>{B().tx=B().tx.filter(z=>z.id!==e.id);save();R()})}
@@ -99,21 +101,21 @@ function mic(){if(!SR)return toast('Is browser mein voice nahi chalta (Chrome us
 if(rec){rec.stop();return}rec=new SR();rec.lang='en-IN';rec.interimResults=false;
 rec.onstart=()=>document.querySelectorAll('.mic').forEach(m=>m.classList.add('on'));
 rec.onend=rec.onerror=()=>{document.querySelectorAll('.mic').forEach(m=>m.classList.remove('on'));rec=null};
-rec.onresult=e=>{const x=e.results[0][0].transcript;S.sh&&S.sh.k==='ai'?A.askt(x):vo(x)};try{rec.start()}catch(e){rec=null}}
+rec.onresult=e=>{const x=e.results[0][0].transcript;S.sh&&S.sh.k==='ai'?A.askt(x,1):vo(x)};try{rec.start()}catch(e){rec=null}}
 /* ---------- views ---------- */
 function home(){const b=B();let g=0,v=0;b.p.forEach(p=>{const x=bal(p);x>0?g+=x:v-=x});
 let ci=0,co=0;b.cash.forEach(e=>e.d==='i'?ci+=e.a:co+=e.a);const x=S.tab==='x';
 return `<div class=top><div class=brand>KH<b>A</b>TA</div><div><button class=ic data-a=ai>🤖</button> <button class=ic data-a=set>${esc(b.n)} ⚙</button></div></div>
-<div class=sum>${x?`<div><small>${t('in')}</small><big class=g>${fmt(ci)}</big></div><div><small>${t('out')}</small><big class=r>${fmt(co)}</big></div><div><small>${t('bal')}</small><big class="${ci>=co?'g':'r'}">${ci<co?'-':''}${fmt(ci-co)}</big></div>`:`<div><small>${t('get')}</small><big class=g>${fmt(g)}</big></div><div><small>${t('give')}</small><big class=r>${fmt(v)}</big></div>`}</div>
+${nudge()}<div class=sum>${x?`<div><small>${t('in')}</small><big class=g>${fmt(ci)}</big></div><div><small>${t('out')}</small><big class=r>${fmt(co)}</big></div><div><small>${t('bal')}</small><big class="${ci>=co?'g':'r'}">${ci<co?'-':''}${fmt(ci-co)}</big></div>`:`<div><small>${t('get')}</small><big class=g>${fmt(g)}</big></div><div><small>${t('give')}</small><big class=r>${fmt(v)}</big></div>`}</div>
 <div class=tabs>${['c','s','x'].map(k=>`<button class="${S.tab===k?'on':''}" data-a=tab data-k=${k}>${t(k)}</button>`).join('')}</div>
 ${x?'':`<div class=bar><input id=q placeholder="${t('srch')}" value="${esc(S.q)}"><button class="chip ${S.f==='all'?'on':''}" data-a=flt data-k=all>${t('all')}</button><button class="chip ${S.f==='od'?'on':''}" data-a=flt data-k=od>${t('od')}</button></div>`}
 ${bb()}<div id=list>${list()}</div>
 <div class=fab>${x?`<button class="btn br" data-a=cnew data-d=o>− ${t('spend')}</button><button class=mic data-a=mic>🎙</button><button class="btn bg" data-a=cnew data-d=i>+ ${t('in')}</button>`:`<button class="btn bi" data-a=newp>${t('np')}</button><button class=mic data-a=mic>🎙</button>`}</div>`}
 function list(){const b=B();if(S.tab==='x'){const c=[...b.cash].sort((a,z)=>z.dt.localeCompare(a.dt)||z.id.localeCompare(a.id));
 return c.length?c.map(e=>`<div class=row data-a=edc data-id="${e.id}"><div><b>${sm(e.id)}${esc(e.cat)}</b><div class=s>${ft(e)} ${esc(e.n)}</div></div><b class="${e.d==='i'?'g':'r'}">${e.d==='i'?'+':'-'}${fmt(e.a)}</b></div>`).join(''):`<div class=empty>${t('nil')}</div>`}
-const q=S.q.toLowerCase(),ps=b.p.filter(p=>p.t===S.tab&&(p.n.toLowerCase().includes(q)||(p.ph||'').includes(q))&&(S.f==='all'||od(p))).sort((a,z)=>Math.abs(bal(z))-Math.abs(bal(a)));
-return ps.length?ps.map(p=>{const x=bal(p),l=b.tx.filter(y=>y.c===p.id).map(y=>y.dt).sort().pop();
-return `<div class=row data-a=open data-id="${p.id}"><div><b>${sm(p.id)}${esc(p.n)}</b>${od(p)?`<span class=badge>${t('od')}</span>`:''}<div class=s>${l?fd(l):esc(p.ph||'—')}</div></div><div style=text-align:right><b class="${x>0?'g':x<0?'r':''}">${fmt(x)}</b><div class=s>${x>0?t('get'):x<0?t('give'):'✓'}</div></div></div>`}).join(''):`<div class=empty>${t('nil')}</div>`}
+const q=S.q.toLowerCase(),ps=b.p.filter(p=>p.t===S.tab&&(p.n.toLowerCase().includes(q)||(p.ph||'').includes(q))&&(S.f==='all'||od(p))).sort((a,z)=>lastT(z).localeCompare(lastT(a)));
+return ps.length?ps.map(p=>{const x=bal(p),l=lastT(p);
+return `<div class=row data-a=open data-id="${p.id}"><div><b>${sm(p.id)}${esc(p.n)}</b>${od(p)?`<span class=badge>${t('od')}</span>`:''}<div class=s>${l?agoS(l):esc(p.ph||'—')}</div></div><div style=text-align:right><b class="${x>0?'g':x<0?'r':''}">${fmt(x)}</b><div class=s>${x>0?t('get'):x<0?t('give'):'✓'}</div></div></div>`}).join(''):`<div class=empty>${t('nil')}</div>`}
 function party(){const p=B().p.find(x=>x.id===S.pid);if(!p){S.v='home';return home()}const b=bal(p);let r=0;
 const tx=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)||a.id.localeCompare(z.id)).map(x=>({...x,r:(r+=x.d==='g'?x.a:-x.a)})).reverse();
 return `<div class=top><button class=ic data-a=back>←</button><b>${esc(p.n)}</b><button class=ic data-a=editp>${t('ed')}</button></div>
@@ -128,11 +130,13 @@ ${f('a','Amount (₹)',h.a,'number','inputmode=decimal')}${f('n','Note',h.n)}<di
 <div class=acts><button class="btn bi" data-a=sv>${t('save')}</button>${h.id?`<button class="btn br" data-a=dl>${t('del')}</button>`:''}</div>`}
 if(h.k==='par')body=`<b>Party</b><label>Type</label><select id=f_t><option value=c ${h.t==='c'?'selected':''}>${t('c')}</option><option value=s ${h.t==='s'?'selected':''}>${t('s')}</option></select>${f('n','Naam',h.n)}${f('ph','Phone (WhatsApp ke liye)',h.ph,'tel')}
 <div class=acts><button class="btn bi" data-a=svp>${t('save')}</button>${h.id?`<button class="btn br" data-a=dlp>${t('del')}</button>`:''}</div>`;
-if(h.k==='ai')body=`<b>🤖 Assistant</b><p class=s>Type karo ya 🎙 dabake pucho / kaam batao. Offline chalta hai, API key nahi chahiye.</p><div class=two><input id=ai_q value="${esc(h.q||'')}" placeholder="Ramesh ka kitna udhaar hai?"><button class=mic style="width:46px;height:46px;font-size:18px" data-a=mic>🎙</button></div><div class=acts><button class="btn bi" data-a=ask>Pucho / Ask</button></div>${h.o?`<div class=hd style="margin-top:10px;text-align:left">${h.o}</div>`:''}
+if(h.k==='prof')body=`<b>Shop profile</b><p class=s>Statement/PDF ki header aur "Pay via UPI" button mein aayega.</p>${f('upi','UPI ID (jaise name@upi)',h.upi)}${f('tg','Tagline',h.tg)}${f('ad','Address',h.ad)}${f('ph','Phone',h.ph,'tel')}<div class=acts><button class="btn bi" data-a=svpf>${t('save')}</button></div>`;
+if(h.k==='rng')body=`<b>Date range chuno</b>${f('rf','From',td(),'date')}${f('rt','To',td(),'date')}<div class=acts><button class="btn bi" data-a=rngok>Select karo</button></div>`;
+if(h.k==='ai')body=`<b>🤖 Assistant</b><p class=s>Type karo ya 🎙 dabake pucho / kaam batao. Offline chalta hai, API key nahi chahiye.</p><div class=two><input id=ai_q value="${esc(h.q||'')}" placeholder="Ramesh ka kitna udhaar hai?"><button class=mic style="width:46px;height:46px;font-size:18px" data-a=mic>🎙</button></div><div class=acts><button class="btn bi" data-a=ask>Pucho / Ask</button></div>${h.o?`<div class=hd style="margin-top:10px;text-align:left">${h.o}<div class=acts style="justify-content:flex-start"><button class=chip data-a=say>🔊 Sunao</button></div></div>`:''}
 <label>Kya bol sakte ho / What you can say</label><div class=s style="line-height:1.8"><b>Sawaal / Questions</b><br>• Ramesh ka kitna udhaar hai? | How much does Ramesh owe?<br>• Total kitna milna hai? | What is the total balance?<br>• Sabse zyada baaki kiska hai? | Who owes the most?<br>• Overdue kiska hai? | Who is overdue?<br>• Ramesh ka pichle mahine ka hisab | Ramesh last month / last 3 months / this year<br>• Is mahine ka kharcha kitna? | Expense this month?<br><b>Kaam / Actions</b> (pehle confirm poochta hai, Undo milta hai)<br>• Ramesh ko customers se hata do | Remove Ramesh from customers<br>• Ramesh ki history delete karo | Delete Ramesh's history<br>• Ramesh ko supplier banao | Move Ramesh to suppliers<br><b>Entry</b>: main screen ka 🎙 dabake bolo "Ramesh ko 500 diye" | "got 200 from Suresh"</div>`;
 if(h.k==='set')body=`<b>${t('set')}</b><label>Books</label>${db.books.map((k,i)=>`<div class=row data-a=book data-i=${i}><span>${esc(k.n)}</span><span>${i===db.bi?'✓':''}</span></div>`).join('')}
 <div class=acts><button class=chip data-a=nbook>+ Naya book</button><button class=chip data-a=rbook>Rename</button></div>
-<label>Display</label><div class=acts><button class=chip data-a=lang>${db.lang==='hi'?'हिंदी → English':'English → हिंदी'}</button><button class=chip data-a=dark>🌓 Dark / Light</button></div>
+<label>Shop</label><div class=acts><button class=chip data-a=prof>🏪 Shop profile (UPI, address)</button></div><label>Display</label><div class=acts><button class=chip data-a=lang>${db.lang==='hi'?'हिंदी → English':'English → हिंदी'}</button><button class=chip data-a=dark>🌓 Dark / Light</button></div>
 <label>Data</label><div class=acts><button class=chip data-a=bak>Backup (JSON)</button><button class=chip data-a=res>Restore</button><button class=chip data-a=csv>Export CSV</button></div>
 <label>Security</label><div class=acts><button class=chip data-a=pin>${db.pin?'PIN badlo / hatao':'PIN lagao'}</button></div>
 <p class=s>Data sirf is browser mein hai. Browser data clear karne se pehle Backup le lo.</p>`;
@@ -141,6 +145,12 @@ function R(){const d=db.dark??matchMedia('(prefers-color-scheme:dark)').matches;
 if(S.lock){$('#app').innerHTML=`<div class=hd style="padding-top:80px"><div class=brand>KH<b>A</b>TA</div><p>PIN daalo</p><input id=pn type=password inputmode=numeric style="max-width:160px;text-align:center"><div class=acts><button class="btn bi" style="flex:none;width:160px" data-a=unlock>Open</button></div></div>`;return}
 $('#app').innerHTML=S.v==='home'?home():S.v==='rep'?rep():party();$('#sh').innerHTML=S.sh?sheet():''}
 /* ---------- bulk, reports, assistant ---------- */
+const ts=x=>x.dt+' '+(x.tm||'00:00'),lastT=p=>B().tx.filter(x=>x.c===p.id).map(ts).sort().pop()||p.ct||'';
+const ago=l=>{const m=Math.round((Date.now()-new Date(l.replace(' ','T')))/6e4);return m<1?'abhi':m<60?m+' min pehle':m<1440?Math.floor(m/60)+' ghante pehle':m<43200?Math.floor(m/1440)+' din pehle':Math.floor(m/43200)+' mahine pehle'};
+const agoS=l=>ago(l)+' · '+fd(l.slice(0,10))+(l.endsWith(' 00:00')?'':' '+l.slice(11));
+const nudge=()=>db.books.reduce((n,k)=>n+k.tx.length+k.cash.length,0)&&(!db.lb||Date.now()-db.lb>6048e5)?`<div class=bar style="background:var(--pd);align-items:center;justify-content:space-between"><span class=s>⚠ Backup ${db.lb?'7 din se purana hai':'abhi tak nahi liya'}. Data sirf is browser mein hai.</span><button class=chip data-a=bak>Backup lo</button></div>`:'';
+const upl=p=>{const u=(B().pf||{}).upi;return u?'upi://pay?pa='+encodeURIComponent(u)+'&pn='+encodeURIComponent(B().n)+'&am='+bal(p).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Khata dues - '+p.n):''};
+const prh=h=>{const pf=B().pf||{};return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #1D2B3A;padding-bottom:10px;margin-bottom:12px"><div><div style="font:30px 'Special Elite',monospace;color:#1D2B3A">${esc(B().n)}</div>${pf.tg?`<div style="color:#A93B2E">${esc(pf.tg)}</div>`:''}<div style="color:#555">${esc(pf.ad||'')} ${pf.ph?'· '+esc(pf.ph):''}</div></div><div style="text-align:right"><b>${h}</b><br>${fd(td())}</div></div>`};
 const sm=id=>S.sel?(S.sel.includes(id)?'☑ ':'☐ '):'';
 const cids=()=>S.v==='party'?B().tx.filter(x=>x.c===S.pid):S.tab==='x'?B().cash:B().p.filter(p=>p.t===S.tab);
 const lastd=p=>B().tx.filter(x=>x.c===p.id).map(x=>x.dt).sort().pop()||'';
@@ -158,6 +168,7 @@ h+=`<table style="width:100%"><tr><th>Party</th><th>${t('gave')}</th><th>${t('go
 const c=k=>d.cs.filter(z=>z.d===k).reduce((s,z)=>s+z.a,0);h+=`<p><b>Cash Book:</b> ${t('in')} ${fmt(c('i'))} · ${t('out')} ${fmt(c('o'))}</p>`}return h}
 function rep(){const r=S.r,o=(v,l)=>`<option value="${v}" ${r.k===v?'selected':''}>${l}</option>`;
 return `<div class=top><button class=ic data-a=back>←</button><b>📊 Report</b><span></span></div><div class=bar><select id=r_k>${o('t','Aaj')+o('w','Pichhle 7 din')+o('m0','Is mahine')+o('m1','Pichhla mahina')+o('m3','Pichhle 3 mahine')+o('y','Is saal')+o('all','Sab')+o('c','Custom dates')}</select>${r.k==='c'?`<input id=r_f type=date value="${r.f}"><input id=r_t type=date value="${r.t}">`:''}<select id=r_p><option value="">Poori book (${esc(B().n)})</option>${B().p.map(x=>`<option value="${x.id}" ${r.pid===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></div><div id=rb style="padding:6px 18px">${repH()}</div><div class=acts><button class=chip data-a=rprint>Print / PDF</button><button class=chip data-a=rcsv>CSV</button></div>`}
+const say=h=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(h.replace(/<br>/g,'. ').replace(/<[^>]+>/g,'').replace(/₹([\d,.]+)/g,(m,n)=>n.replace(/,/g,'')+' rupaye').replace(/&amp;/g,'and').replace(/[✓⚠🎉→]/g,''));u.lang='en-IN';speechSynthesis.speak(u)};
 function ask(x){const q=x.toLowerCase(),b=B(),w=q.split(/[\s,?.]+/),has=(...k)=>k.some(s=>q.includes(s)),T=td();
 const p=b.p.find(z=>{const n=z.n.toLowerCase();return q.includes(n)||n.split(' ').some(s=>s.length>2&&w.includes(s))});
 const sn=JSON.stringify(db),undo=m=>{save();R();toast(m,()=>{db=JSON.parse(sn);save();R()})};
@@ -183,7 +194,7 @@ tab:e=>{S.tab=e.k;S.f='all';S.q='';S.sel=null;R()},flt:e=>{S.f=e.k;R()},open:e=>
 mic,cls:(e,ev)=>{if(ev.target.classList.contains('bk')){S.sh=null;R()}},undo:()=>{S.undo&&S.undo();$('#toast').style.display='none'},
 newp:()=>{S.sh={k:'par',t:S.tab==='s'?'s':'c'};R()},editp:()=>{const p=B().p.find(x=>x.id===S.pid);S.sh={k:'par',id:p.id,...p};R()},
 svp:()=>{const n=val('n').trim();if(!n)return toast('Naam daalo');const o={n,ph:val('ph').trim(),t:val('t')};
-if(S.sh.id)Object.assign(B().p.find(x=>x.id===S.sh.id),o);else B().p.push({id:uid(),...o});save();S.sh=null;S.tab=o.t;R()},
+if(S.sh.id)Object.assign(B().p.find(x=>x.id===S.sh.id),o);else B().p.push({id:uid(),ct:td()+' '+nowT(),...o});save();S.sh=null;S.tab=o.t;R()},
 dlp:()=>{if(!confirm('Party aur uski saari entries delete karein?'))return;const id=S.sh.id;B().p=B().p.filter(x=>x.id!==id);B().tx=B().tx.filter(x=>x.c!==id);save();S.sh=null;S.v='home';R()},
 ent:e=>{S.sh={k:'ent',m:'tx',d:e.d};R()},cnew:e=>{S.sh={k:'ent',m:'cash',d:e.d};R()},
 edt:e=>{S.sh={k:'ent',m:'tx',...B().tx.find(x=>x.id===e.id)};R()},edc:e=>{S.sh={k:'ent',m:'cash',...B().cash.find(x=>x.id===e.id)};R()},
@@ -192,28 +203,32 @@ if(h.m==='cash'){o.cat=cat(o.n)==='Other'&&h.cat?h.cat:cat(o.n);h.id?Object.assi
 else{o.du=val('du')||'';h.id?Object.assign(B().tx.find(x=>x.id===h.id),o):B().tx.push({id:uid(),c:S.pid,...o})}save();S.sh=null;R()},
 dl:()=>rm(S.sh.m==='cash'?B().cash:B().tx,S.sh.id),
 rem:()=>{const p=B().p.find(x=>x.id===S.pid);let n=p.ph.replace(/\D/g,'');if(n.length===10)n='91'+n;
-open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai. Kripya jaldi bhej dein. Dhanyawad 🙏`),'_blank')},
-stmt:()=>{const p=B().p.find(x=>x.id===S.pid);let r=0;const rows=B().tx.filter(x=>x.c===p.id).sort((a,z)=>a.dt.localeCompare(z.dt)).map(x=>`<tr><td>${ft(x)}</td><td>${esc(x.n)}</td><td>${x.d==='g'?fmt(x.a):''}</td><td>${x.d==='t'?fmt(x.a):''}</td><td>${fmt(r+=x.d==='g'?x.a:-x.a)}</td></tr>`).join('');
-$('#pa').innerHTML=`<h2>${esc(B().n)} — ${esc(p.n)}</h2><p>${fd(td())}</p><table><tr><th>Date</th><th>Note</th><th>${t('gave')}</th><th>${t('got')}</th><th>Balance</th></tr>${rows}</table><h3>${bal(p)>=0?t('get'):t('give')}: ${fmt(bal(p))}</h3>`;print()},
+open('https://wa.me/'+n+'?text='+encodeURIComponent(`Namaste ${p.n} ji, ${B().n} ke khate mein aapka ${fmt(bal(p))} baaki hai. Kripya jaldi bhej dein.${upl(p)?` UPI ID: ${B().pf.upi}\nPay: ${upl(p)}`:''} Dhanyawad 🙏`),'_blank')},
+stmt:()=>{const p=B().p.find(x=>x.id===S.pid),pf=B().pf||{},b=bal(p),u=b>0?upl(p):'';let r=0;
+if(b>0&&!pf.upi)toast('Tip: Settings → Shop profile mein UPI ID daalo, PDF mein "Pay via UPI" button aa jayega');
+const rows=B().tx.filter(x=>x.c===p.id).sort((a,z)=>ts(a).localeCompare(ts(z))).map(x=>`<tr><td>${ft(x)}</td><td>${esc(x.n)}</td><td>${x.d==='g'?fmt(x.a):''}</td><td>${x.d==='t'?fmt(x.a):''}</td><td>${fmt(r+=x.d==='g'?x.a:-x.a)}</td></tr>`).join('');
+$('#pa').innerHTML=prh('ACCOUNT STATEMENT')+`<p>Party: <b>${esc(p.n)}</b> ${esc(p.ph||'')}</p><table><tr style="background:#1D2B3A;color:#fff"><th>Date</th><th>Note</th><th>${t('gave')}</th><th>${t('got')}</th><th>Balance</th></tr>${rows}</table><div style="margin-top:14px;padding:12px;border:2px solid #1D2B3A;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="color:#555">${b>0?'Payable amount':b<0?'Credit balance':'Settled'}</div><div style="font:28px 'Special Elite',monospace;color:${b>0?'#A93B2E':'#2E6E4E'}">${fmt(b)}</div>${u?`<a href="${u}" style="display:inline-block;margin-top:8px;background:#2E6E4E;color:#fff;padding:9px 16px;text-decoration:none;border-radius:4px;font-weight:bold">Pay ${fmt(b)} via UPI</a><div style="color:#555;margin-top:4px">UPI ID: ${esc(pf.upi)}</div>`:''}</div>${u?'<div id=qr></div>':''}</div><p style="color:#777;text-align:center;margin-top:18px">Made with Khata</p>`;
+if(u&&window.QRCode)new QRCode($('#qr'),{text:u,width:110,height:110});setTimeout(print,300)},
+prof:()=>{S.sh={k:'prof',...(B().pf||{})};R()},svpf:()=>{B().pf={upi:val('upi').trim(),tg:val('tg').trim(),ad:val('ad').trim(),ph:val('ph').trim()};save();S.sh=null;R();toast('Profile save hua')},
 set:()=>{S.sh={k:'set'};R()},book:e=>{db.bi=+e.i;S.sh=null;S.v='home';save();R()},
 nbook:()=>{const n=prompt('Naye book ka naam');if(n){db.books.push({n,p:[],tx:[],cash:[]});db.bi=db.books.length-1;S.sh=null;S.v='home';save();R()}},
 rbook:()=>{const n=prompt('Naya naam',B().n);if(n){B().n=n;save();R()}},
 lang:()=>{db.lang=db.lang==='hi'?'en':'hi';save();R()},dark:()=>{db.dark=!(db.dark??matchMedia('(prefers-color-scheme:dark)').matches);save();R()},
-bak:()=>dl('khata-backup-'+td()+'.json',JSON.stringify(db),'application/json'),res:()=>$('#rf').click(),
+bak:()=>{db.lb=Date.now();save();dl('khata-backup-'+td()+'.json',JSON.stringify(db),'application/json');R()},res:()=>$('#rf').click(),
 csv:()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',b=B(),nm=id=>(b.p.find(p=>p.id===id)||{}).n;
 dl('khata-'+b.n+'-'+td()+'.csv','Type,Party,Date,Direction,Amount,Note,Due\n'+b.tx.map(x=>['party',nm(x.c),x.dt,x.d==='g'?'gave':'got',x.a,x.n,x.du].map(q).join(',')).concat(b.cash.map(x=>['cash','',x.dt,x.d==='i'?'in':'out',x.a,x.n,''].map(q).join(','))).join('\n'),'text/csv')},
 pin:()=>{const n=prompt(db.pin?'Naya PIN (khaali = PIN hatao)':'4+ digit PIN set karo');if(n===null)return;db.pin=n?hash(n):'';save();toast(n?'PIN set':'PIN hata diya');R()},
 unlock:()=>{if(hash(val('pn')||$('#pn').value)===db.pin){S.lock=false;R()}else toast('Galat PIN')}};
 Object.assign(A,{
 selm:()=>{S.sel=[];R()},selx:()=>{S.sel=null;R()},sela:()=>{S.sel=cids().map(x=>x.id);R()},
-selr:()=>{const f=prompt('From date (YYYY-MM-DD)'),t2=f&&prompt('To date (YYYY-MM-DD)',td());if(!t2)return;S.sel=cids().filter(x=>{const d=x.dt||lastd(x);return d>=f&&d<=t2}).map(x=>x.id);R();toast(S.sel.length+' select hue')},
+selr:()=>{S.sh={k:'rng'};R()},rngok:()=>{const f=val('rf'),t2=val('rt');if(!f||!t2||f>t2)return toast('Sahi From aur To date chuno');S.sel=cids().filter(x=>{const d=x.dt||lastd(x);return d>=f&&d<=t2}).map(x=>x.id);S.sh=null;R();toast(S.sel.length+' select hue')},say:()=>say(S.sh.o),
 seld:()=>{const n=S.sel.length,ids=S.sel,sn=JSON.stringify(db),b=B();if(!n||!confirm(n+' delete karein?'))return;
 if(S.v==='party')b.tx=b.tx.filter(x=>!ids.includes(x.id));else if(S.tab==='x')b.cash=b.cash.filter(x=>!ids.includes(x.id));else{b.p=b.p.filter(x=>!ids.includes(x.id));b.tx=b.tx.filter(x=>!ids.includes(x.c))}
 save();S.sel=null;R();toast(n+' delete hue',()=>{db=JSON.parse(sn);save();R()})},
 rep:()=>{S.r.pid=S.v==='party'?S.pid:null;S.v='rep';S.sel=null;R()},
-rprint:()=>{$('#pa').innerHTML='<h2>'+esc(B().n)+'</h2>'+repH();print()},
+rprint:()=>{$('#pa').innerHTML=prh('REPORT')+repH();print()},
 rcsv:()=>{const d=repD(),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',nm=id=>(B().p.find(p=>p.id===id)||{}).n;dl('report-'+d.t+'.csv','Type,Party,Date,Time,Direction,Amount,Note\n'+d.tx.map(x=>['party',nm(x.c),x.dt,x.tm,x.d==='g'?'gave':'got',x.a,x.n].map(q).join(',')).concat(d.cs.map(x=>['cash','',x.dt,x.tm,x.d==='i'?'in':'out',x.a,x.n].map(q).join(','))).join('\n'),'text/csv')},
-ai:()=>{S.sh={k:'ai'};R()},ask:()=>{const x=$('#ai_q').value.trim();if(x)A.askt(x)},askt:x=>{S.sh={k:'ai',q:x};const o=ask(x);S.sh={k:'ai',q:x,o};R()}});
+ai:()=>{S.sh={k:'ai'};R()},ask:()=>{const x=$('#ai_q').value.trim();if(x)A.askt(x)},askt:(x,v)=>{S.sh={k:'ai',q:x};const o=ask(x);S.sh={k:'ai',q:x,o};R();v&&say(o)}});
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-a]');if(!e)return;if(S.sel&&e.dataset.id&&['open','edt','edc'].includes(e.dataset.a)){const i=S.sel.indexOf(e.dataset.id);i<0?S.sel.push(e.dataset.id):S.sel.splice(i,1);return R()}const f=A[e.dataset.a];if(f){f(e.dataset,ev)}});
 document.addEventListener('input',e=>{const i=e.target.id;if(i&&i.startsWith('r_')){const k=i.slice(2);if(k==='p')S.r.pid=e.target.value||null;else S.r[k]=e.target.value;return R()}if(e.target.id==='q'){S.q=e.target.value;$('#list').innerHTML=list()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ai_q')A.ask();if(e.key==='Enter'&&S.lock)A.unlock()});
